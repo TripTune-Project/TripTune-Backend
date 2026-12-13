@@ -255,7 +255,7 @@ public class MemberService {
         }
 
         // 3. 프로필 이미지 기본으로 변경
-        profileImageService.updateDefaultProfileImage(member);
+        profileImageService.changeDefaultProfileImage(member);
 
         // 4. 일정 관련 데이터 삭제
         deleteMemberSchedules(memberId);

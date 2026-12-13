@@ -46,16 +46,4 @@ public class S3Service {
         }
     }
 
-
-    public void deleteS3File(String s3ObjectKey) {
-        try{
-            amazonS3Client.deleteObject(s3Properties.bucket(), s3ObjectKey);
-            log.info("[S3 이미지 삭제 성공] : {}", s3ObjectKey);
-        } catch(Exception e){
-            log.error("[S3 이미지 삭제 실패] : {}", s3ObjectKey, e);
-            throw new FileDeleteException(ErrorCode.FILE_DELETE_FAIL);
-        }
-
-    }
-
 }

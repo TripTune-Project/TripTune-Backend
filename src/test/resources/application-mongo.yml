@@ -95,6 +95,13 @@ app:
       certification-duration: 300
       verification-duration: 900
       reset-password-duration: 3600
+    default-profile:
+      s3-object-url: https://example.invalid/default/profile.jpeg
+      s3-object-key: default/profile.jpeg
+      original-name: default-profile.jpeg
+      file-name: default-profile
+      extension: jpeg
+      size: 1024
     cors:
       allowed-origins:
         - http://localhost:3000

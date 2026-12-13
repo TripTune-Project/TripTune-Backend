@@ -70,8 +70,4 @@ public class ProfileImage extends BaseTimeEntity {
         this.fileSize = imageProperties.size();
     }
 
-
-    public boolean isDefaultImage(String s3ObjectKey) {
-        return this.s3ObjectKey.equals(s3ObjectKey);
-    }
 }
