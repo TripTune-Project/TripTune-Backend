@@ -1,6 +1,5 @@
 package com.triptune.profile;
 
-import com.triptune.global.message.ErrorCode;
 import com.triptune.global.message.SuccessCode;
 import com.triptune.global.s3.S3Service;
 import com.triptune.global.security.SecurityTestUtils;

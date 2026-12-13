@@ -958,7 +958,6 @@ public class MemberIntegrationTest {
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
-        verify(s3Service).deleteS3File(anyString());
     }
 
     @Test
@@ -1046,7 +1045,6 @@ public class MemberIntegrationTest {
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
-        verify(s3Service).deleteS3File(anyString());
     }
 
     @Test
@@ -1139,7 +1137,6 @@ public class MemberIntegrationTest {
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
-        verify(s3Service).deleteS3File(anyString());
     }
 
 
@@ -1244,7 +1241,6 @@ public class MemberIntegrationTest {
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
-        verify(s3Service).deleteS3File(anyString());
     }
 
 
@@ -1313,7 +1309,6 @@ public class MemberIntegrationTest {
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
-        verify(s3Service).deleteS3File(anyString());
     }
 
 

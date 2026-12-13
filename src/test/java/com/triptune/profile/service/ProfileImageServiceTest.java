@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
@@ -37,6 +38,8 @@ public class ProfileImageServiceTest {
     @Mock private ProfileImageRepository profileImageRepository;
     @Mock private DefaultProfileImageProperties imageProperties;
     @Mock private S3ObjectManager s3ObjectManager;
+    @Mock private ApplicationEventPublisher publisher;
+
 
 
     @Test
@@ -54,10 +57,14 @@ public class ProfileImageServiceTest {
         ProfileImage profileImage = ProfileImageFixture.createProfileImage("memberImage");
         Member member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
 
-        when(profileImageRepository.findByMemberId(any())).thenReturn(Optional.of(profileImage));
-        when(s3ObjectManager.generateS3FileName(anyString(), anyString())).thenReturn(mockMultipartFile.getName());
-        when(s3ObjectManager.generateS3ObjectKey(anyString(), anyString())).thenReturn(profileImage.getS3ObjectKey());
-
+        when(profileImageRepository.findByMemberId(any()))
+                .thenReturn(Optional.of(profileImage));
+        when(s3ObjectManager.generateS3FileName(anyString(), anyString()))
+                .thenReturn(mockMultipartFile.getName());
+        when(s3ObjectManager.generateS3ObjectKey(anyString(), anyString()))
+                .thenReturn(profileImage.getS3ObjectKey());
+        when(imageProperties.s3ObjectKey())
+                .thenReturn("default/profile-image.jpeg");
 
         // when
         assertDoesNotThrow(() -> profileImageService.updateProfileImage(member.getMemberId(), mockMultipartFile));
