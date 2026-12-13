@@ -46,12 +46,11 @@ public class ProfileImageService {
 
     @Transactional
     public void updateProfileImage(Long memberId, MultipartFile profileImageFile) {
-        validateFileExtension(profileImageFile);
+        String extension = FileUtils.detectExtension(profileImageFile);
 
         ProfileImage profileImage = getProfileImage(memberId);
         String oldS3ObjectKey = profileImage.getS3ObjectKey();
 
-        String extension = FileUtils.getExtension(profileImageFile.getOriginalFilename());
         String savedFileName = s3ObjectManager.generateS3FileName(FILE_TAG, extension);
         String s3ObjectKey = s3ObjectManager.generateS3ObjectKey(PROFILE_DIR, savedFileName);
 
@@ -62,12 +61,6 @@ public class ProfileImageService {
             eventPublisher.publishEvent(new S3DeleteEvent(oldS3ObjectKey));
         }
 
-    }
-
-    private void validateFileExtension(MultipartFile profileImageFile){
-        if(!FileUtils.isValidExtension(profileImageFile)){
-            throw new FileBadRequestException(ErrorCode.INVALID_EXTENSION);
-        }
     }
 
     private ProfileImage getProfileImage(Long memberId){
