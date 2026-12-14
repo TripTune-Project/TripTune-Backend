@@ -1,6 +1,7 @@
 package com.triptune.global.websocket;
 
 import com.triptune.global.security.jwt.JwtUtils;
+import com.triptune.global.security.jwt.TokenType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
@@ -28,7 +29,7 @@ public class StompHandler implements ChannelInterceptor {
                 String token = jwtUtils.resolveBearerToken(
                         accessor.getFirstNativeHeader("Authorization")
                 );
-                jwtUtils.validateChatToken(token);
+                jwtUtils.validateChatToken(TokenType.ACCESS, token);
 
                 log.info("WebSocket 연결 완료: {}", accessor.getSessionId());
             }

@@ -12,6 +12,7 @@ import com.triptune.global.redis.RedisService;
 import com.triptune.global.redis.enums.RedisKeyType;
 import com.triptune.global.message.ErrorCode;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.security.jwt.TokenType;
 import com.triptune.global.security.jwt.exception.CustomJwtUnAuthorizedException;
 import com.triptune.global.security.jwt.JwtUtils;
 import com.triptune.global.util.PageUtils;
@@ -83,7 +84,6 @@ public class MemberService {
     }
 
 
-    @Transactional
     public LoginResult login(LoginRequest loginRequest) {
         Member member = memberRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new FailLoginException(ErrorCode.FAILED_LOGIN));
@@ -106,7 +106,6 @@ public class MemberService {
     }
 
 
-    @Transactional
     public void logout(LogoutRequest logoutRequest, String accessToken) {
         Member member = getMemberByNickname(logoutRequest.getNickname());
         redisMemberLogout(member.getMemberId(), accessToken, member);
@@ -119,7 +118,7 @@ public class MemberService {
 
 
     public RefreshTokenResponse refreshToken(String refreshToken) {
-        jwtUtils.validateToken(refreshToken);
+        jwtUtils.validateToken(TokenType.REFRESH, refreshToken);
         Long memberId = jwtUtils.getMemberIdByToken(refreshToken);
 
         validateSavedRefreshToken(memberId, refreshToken);
@@ -152,7 +151,7 @@ public class MemberService {
     public void resetPassword(ResetPasswordRequest passwordRequest) {
         String passwordToken = passwordRequest.getPasswordToken();
 
-        jwtUtils.validateToken(passwordToken);
+        jwtUtils.validateToken(TokenType.PASSWORD, passwordToken);
         String email = jwtUtils.getSubject(passwordToken);
 
         validateResetPasswordToken(email, passwordToken);

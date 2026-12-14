@@ -66,11 +66,18 @@ public class JwtUtils {
     }
 
 
-    public void validateToken(String token) {
+    public void validateToken(TokenType expectedType, String token) {
         try {
-            String memberId = getSubject(token);
-            String blacklisted = redisService.getData(RedisKeyType.LOGOUT, memberId);
+            Claims claims = parseClaims(token);
 
+            String type = claims.get("type", String.class);
+            if(!expectedType.isMatchType(type)){
+                throw new CustomJwtUnAuthorizedException(ErrorCode.INVALID_TOKEN_TYPE);
+            }
+
+            String memberId = claims.getSubject();
+
+            String blacklisted = redisService.getData(RedisKeyType.LOGOUT, memberId);
             if(token.equals(blacklisted)){
                 throw new CustomJwtUnAuthorizedException(ErrorCode.BLACKLIST_TOKEN);
             }
@@ -86,9 +93,16 @@ public class JwtUtils {
         }
     }
 
-    public void validateChatToken(String token) {
+    public void validateChatToken(TokenType expectedType, String token) {
         try {
-            String memberId = getSubject(token);
+            Claims claims = parseClaims(token);
+
+            String type = claims.get("type", String.class);
+            if(!expectedType.isMatchType(type)){
+                throw new CustomJwtUnAuthorizedChatException(ErrorCode.INVALID_TOKEN_TYPE);
+            }
+
+            String memberId = claims.getSubject();
             String blacklisted = redisService.getData(RedisKeyType.LOGOUT, memberId);
 
             if(token.equals(blacklisted)){
@@ -132,24 +146,24 @@ public class JwtUtils {
    }
 
     public String createAccessToken(Long memberId){
-        return createToken(memberId.toString(), accessTokenTtl);
+        return createToken(memberId.toString(), TokenType.ACCESS, accessTokenTtl);
     }
 
     public String createRefreshToken(Long memberId){
-        return createToken(memberId.toString(), refreshTokenTtl);
+        return createToken(memberId.toString(), TokenType.REFRESH, refreshTokenTtl);
     }
 
     public String createPasswordToken(String email){
-        return createToken(email, passwordTokenTtl);
+        return createToken(email, TokenType.PASSWORD, passwordTokenTtl);
     }
 
-    public String createToken(String subject, long expirationTime){
-        Claims claims = Jwts.claims().setSubject(subject);
+    public String createToken(String subject, TokenType tokenType, long expirationTime){
         Date now = new Date();
         Date expireDate = new Date(now.getTime() + expirationTime);
 
         return Jwts.builder()
-                .setClaims(claims)
+                .setSubject(subject)
+                .claim("type", tokenType.getValue())
                 .setIssuedAt(now)
                 .setExpiration(expireDate)
                 .signWith(key, SignatureAlgorithm.HS256)

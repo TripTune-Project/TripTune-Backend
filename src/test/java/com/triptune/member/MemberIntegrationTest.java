@@ -23,6 +23,7 @@ import com.triptune.global.s3.S3Service;
 import com.triptune.global.security.CookieType;
 import com.triptune.global.security.SecurityTestUtils;
 import com.triptune.global.security.jwt.JwtUtils;
+import com.triptune.global.security.jwt.TokenType;
 import com.triptune.member.dto.request.*;
 import com.triptune.member.entity.Member;
 import com.triptune.member.entity.SocialMember;
@@ -374,7 +375,7 @@ public class MemberIntegrationTest {
     @DisplayName("토큰 갱신 시 refresh token 만료로 예외 발생")
     void refreshToken_expired() throws Exception {
         // given
-        String refreshToken = jwtUtils.createToken("ExpiredRefreshToken", -604800000);
+        String refreshToken = jwtUtils.createToken("ExpiredRefreshToken", TokenType.REFRESH, -604800000);
         Cookie cookie = MemberFixture.createRefreshTokenCookie(refreshToken);
 
 
