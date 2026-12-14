@@ -49,7 +49,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = jwtUtils.resolveToken(request);
 
             if (token != null){
-                jwtUtils.validateToken(token);
+                jwtUtils.validateToken(TokenType.ACCESS, token);
                 setAuthentication(token);
             }
 
