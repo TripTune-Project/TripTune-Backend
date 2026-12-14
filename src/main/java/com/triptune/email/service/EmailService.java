@@ -141,13 +141,13 @@ public class EmailService {
     }
 
 
-    public void sendResetPasswordEmail(FindPasswordRequest passwordRequest) throws MessagingException {
-        String passwordToken = jwtUtils.createPasswordToken(passwordRequest.getEmail());
+    public void sendResetPasswordEmail(Long memberId, String email) throws MessagingException {
+        String passwordToken = jwtUtils.createPasswordToken(memberId);
         String resetPasswordURL = passwordURL + passwordToken;
 
         EmailTemplateRequest templateRequest = new EmailTemplateRequest(
                 "[TripTune] 비밀번호 재설정을 위한 안내 메일입니다.",
-                passwordRequest.getEmail(),
+                email,
                 Map.of("resetPasswordURL", resetPasswordURL),
                 "reset-password-email"
         );
@@ -157,12 +157,12 @@ public class EmailService {
         javaMailSender.send(emailForm);
         redisService.save(
                 RedisKeyType.RESET_PASSWORD,
-                passwordRequest.getEmail(),
+                memberId,
                 passwordToken,
                 resetPasswordDuration
         );
 
-        log.info("비밀번호 초기화 이메일 전송 완료 : {}", passwordRequest.getEmail());
+        log.info("비밀번호 초기화 이메일 전송 완료 : {}", memberId);
     }
 
     private MimeMessage createEmailTemplate(EmailTemplateRequest templateRequest) throws MessagingException {

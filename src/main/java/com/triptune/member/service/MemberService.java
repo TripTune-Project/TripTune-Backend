@@ -36,6 +36,8 @@ import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.travel.dto.response.PlaceBookmarkResponse;
 import jakarta.annotation.Nonnull;
 import jakarta.mail.MessagingException;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -45,6 +47,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -138,42 +141,36 @@ public class MemberService {
         }
     }
 
-    public void findPassword(FindPasswordRequest findPasswordRequest) throws MessagingException {
-        boolean isExistsMember = memberRepository.existsByEmail(findPasswordRequest.getEmail());
-        if (!isExistsMember){
-            throw new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND);
-        }
+    public void findPassword(FindPasswordRequest passwordRequest) throws MessagingException {
+        Long memberId = memberRepository.findMemberIdByEmail(passwordRequest.getEmail())
+                .orElseThrow(() -> new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
 
-        emailService.sendResetPasswordEmail(findPasswordRequest);
+        emailService.sendResetPasswordEmail(memberId, passwordRequest.getEmail());
     }
+
 
     @Transactional
     public void resetPassword(ResetPasswordRequest passwordRequest) {
         String passwordToken = passwordRequest.getPasswordToken();
 
         jwtUtils.validateToken(TokenType.PASSWORD, passwordToken);
-        String email = jwtUtils.getSubject(passwordToken);
+        Long memberId = jwtUtils.getMemberIdByToken(passwordToken);
 
-        validateResetPasswordToken(email, passwordToken);
+        validateResetPasswordToken(memberId, passwordToken);
 
-        Member member = getMemberByEmail(email);
+        Member member = getMemberById(memberId);
         String encodedPassword = passwordEncoder.encode(passwordRequest.getPassword());
         member.resetPassword(encodedPassword);
     }
 
-    private void validateResetPasswordToken(String email, String passwordToken) {
-        String savedPasswordToken = redisService.getData(RedisKeyType.RESET_PASSWORD, email);
+    private void validateResetPasswordToken(Long memberId, String passwordToken) {
+        String savedPasswordToken = redisService.getData(RedisKeyType.RESET_PASSWORD, memberId);
 
         if (!passwordToken.equals(savedPasswordToken)) {
             throw new InvalidPasswordResetTokenException(ErrorCode.INVALID_CHANGE_PASSWORD_TOKEN);
         }
     }
 
-
-    private Member getMemberByEmail(String email){
-        return memberRepository.findByEmail(email)
-                .orElseThrow(() -> new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
-    }
 
     @Transactional
     public void changePassword(Long memberId, ChangePasswordRequest passwordRequest){
