@@ -520,13 +520,14 @@ public class MemberServiceTest {
         // given
         FindPasswordRequest request = MemberFixture.createFindPasswordRequest("member@email.com");
 
-        when(memberRepository.existsByEmail(anyString())).thenReturn(true);
+        when(memberRepository.findMemberIdByEmail(request.getEmail()))
+                .thenReturn(Optional.of(1L));
 
         // when
         assertDoesNotThrow(() -> memberService.findPassword(request));
 
         // then
-        verify(emailService).sendResetPasswordEmail(request);
+        verify(emailService).sendResetPasswordEmail(1L, request.getEmail());
     }
 
     @Test
@@ -535,14 +536,15 @@ public class MemberServiceTest {
         // given
         FindPasswordRequest request = MemberFixture.createFindPasswordRequest("fail@email.com");
 
-        when(memberRepository.existsByEmail(anyString())).thenReturn(false);
+        when(memberRepository.findMemberIdByEmail(request.getEmail()))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class, () -> memberService.findPassword(request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
-        verify(emailService, times(0)).sendResetPasswordEmail(request);
+        verify(emailService, times(0)).sendResetPasswordEmail(any(), any());
     }
 
 
@@ -550,7 +552,7 @@ public class MemberServiceTest {
     @DisplayName("일반 회원 비밀번호 초기화")
     void resetPassword_nativeMember(){
         // given
-        Member member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
 
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
@@ -558,11 +560,11 @@ public class MemberServiceTest {
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(PASSWORD_TOKEN);
-        when(memberRepository.findByEmail(member.getEmail()))
+        when(memberRepository.findById(member.getMemberId()))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.encode(anyString()))
                 .thenReturn(request.getPassword());
@@ -579,7 +581,7 @@ public class MemberServiceTest {
     @DisplayName("소셜 회원 비밀번호 초기화")
     void resetPassword_socialMember(){
         // given
-        Member member = MemberFixture.createSocialTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createSocialTypeMemberWithId(1L, "member@email.com", profileImage);
 
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
@@ -587,11 +589,11 @@ public class MemberServiceTest {
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(PASSWORD_TOKEN);
-        when(memberRepository.findByEmail(member.getEmail()))
+        when(memberRepository.findById(member.getMemberId()))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.encode(anyString()))
                 .thenReturn(request.getPassword());
@@ -608,15 +610,19 @@ public class MemberServiceTest {
     @DisplayName("통합 회원 비밀번호 초기화")
     void resetPassword_bothMember(){
         // given
-        Member member = MemberFixture.createBothTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createBothTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(PASSWORD_TOKEN, "password12!@", "password12!@");
+        ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
+                PASSWORD_TOKEN,
+                "password12!@",
+                "password12!@"
+        );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(PASSWORD_TOKEN);
-        when(memberRepository.findByEmail(member.getEmail()))
+        when(memberRepository.findById(member.getMemberId()))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.encode(anyString()))
                 .thenReturn(request.getPassword());
@@ -635,7 +641,7 @@ public class MemberServiceTest {
     @DisplayName("비밀번호 초기화 시 비밀번호 토큰 유효 시간이 만료되어 예외 발생")
     void resetPassword_expiredResetPasswordToken(){
         // given
-        Member member = MemberFixture.createBothTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createBothTypeMemberWithId(1L, "member@email.com", profileImage);
 
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
@@ -643,9 +649,9 @@ public class MemberServiceTest {
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(null);
 
         // when
@@ -661,7 +667,7 @@ public class MemberServiceTest {
     @DisplayName("비밀번호 초기화 시 redis 에 조회 결과 없어 예외 발생")
     void resetPassword_emptyRedisData(){
         // given
-        Member member = MemberFixture.createBothTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createBothTypeMemberWithId(1L, "member@email.com", profileImage);
 
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
@@ -669,9 +675,9 @@ public class MemberServiceTest {
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(null);
 
         // when
@@ -686,7 +692,7 @@ public class MemberServiceTest {
     @DisplayName("비밀번호 초기화 시 비밀번호 토큰 값이 달라 예외 발생")
     void resetPassword_notMatchPasswordToken(){
         // given
-        Member member = MemberFixture.createBothTypeMember("member@email.com", profileImage);
+        Member member = MemberFixture.createBothTypeMemberWithId(1L, "member@email.com", profileImage);
 
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
@@ -694,9 +700,9 @@ public class MemberServiceTest {
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(member.getEmail());
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(member.getMemberId());
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn("notMatchPasswordToken");
 
         // when
@@ -711,18 +717,17 @@ public class MemberServiceTest {
     @DisplayName("비밀번호 초기화 시 회원 정보를 찾을 수 없어 예외 발생")
     void resetPassword_memberNotFound(){
         // given
-        String notMemberEmail = "notMember@email.com";
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 PASSWORD_TOKEN,
                 "password12!@",
                 "password12!@"
         );
 
-        when(jwtUtils.getSubject(PASSWORD_TOKEN))
-                .thenReturn(notMemberEmail);
-        when(redisService.getData(RESET_PASSWORD, notMemberEmail))
+        when(jwtUtils.getMemberIdByToken(PASSWORD_TOKEN))
+                .thenReturn(1004L);
+        when(redisService.getData(RESET_PASSWORD, 1004L))
                 .thenReturn(PASSWORD_TOKEN);
-        when(memberRepository.findByEmail(notMemberEmail))
+        when(memberRepository.findById(1004L))
                 .thenReturn(Optional.empty());
 
         // when

@@ -18,4 +18,7 @@ public interface MemberRepository extends JpaRepository<Member, Long>, MemberRep
 
     @Query("select m from Member m left join fetch m.socialMembers where m.id = :memberId")
     Optional<Member> findByIdWithSocialMembers(@Param("memberId") Long memberId);
+
+    @Query("select m.memberId from Member m where m.email = :email")
+    Optional<Long> findMemberIdByEmail(@Param("email") String email);
 }

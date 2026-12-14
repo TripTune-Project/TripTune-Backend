@@ -130,11 +130,16 @@ public class JwtUtils {
 
     public Long getMemberIdByToken(String token){
         String subject = parseClaims(token).getSubject();
-        return subject != null ? Long.parseLong(subject) : null;
-    }
 
-    public String getSubject(String token){
-        return parseClaims(token).getSubject();
+        if(subject == null){
+            throw new CustomJwtUnAuthorizedException(ErrorCode.INVALID_JWT_TOKEN);
+        }
+
+        try {
+            return Long.parseLong(subject);
+        } catch (NumberFormatException e) {
+            throw new CustomJwtUnAuthorizedException(ErrorCode.INVALID_JWT_TOKEN);
+        }
     }
 
     private Claims parseClaims(String token){
@@ -153,8 +158,8 @@ public class JwtUtils {
         return createToken(memberId.toString(), TokenType.REFRESH, refreshTokenTtl);
     }
 
-    public String createPasswordToken(String email){
-        return createToken(email, TokenType.PASSWORD, passwordTokenTtl);
+    public String createPasswordToken(Long memberId){
+        return createToken(memberId.toString(), TokenType.PASSWORD, passwordTokenTtl);
     }
 
     public String createToken(String subject, TokenType tokenType, long expirationTime){

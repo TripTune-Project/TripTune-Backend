@@ -433,7 +433,7 @@ public class MemberIntegrationTest {
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()));
 
         // then
-        verify(emailService).sendResetPasswordEmail(any(FindPasswordRequest.class));
+        verify(emailService).sendResetPasswordEmail(eq(member.getMemberId()), eq(member.getEmail()));
     }
 
     @Test
@@ -447,14 +447,14 @@ public class MemberIntegrationTest {
                 profileImage
         ));
 
-        String passwordToken = jwtUtils.createPasswordToken(member.getEmail());
+        String passwordToken = jwtUtils.createPasswordToken(member.getMemberId());
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 passwordToken,
                 "password12!@",
                 "password12!@"
         );
 
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(passwordToken);
 
         // when
@@ -488,14 +488,14 @@ public class MemberIntegrationTest {
                 "member"
         ));
 
-        String passwordToken = jwtUtils.createPasswordToken(member.getEmail());
+        String passwordToken = jwtUtils.createPasswordToken(member.getMemberId());
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 passwordToken,
                 "password12!@",
                 "password12!@"
         );
 
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(passwordToken);
 
         // when, then
@@ -531,13 +531,13 @@ public class MemberIntegrationTest {
                 "member"
         ));
 
-        String passwordToken = jwtUtils.createPasswordToken(member.getEmail());
+        String passwordToken = jwtUtils.createPasswordToken(member.getMemberId());
         ResetPasswordRequest request = MemberFixture.createResetPasswordRequest(
                 passwordToken,
                 "password12!@",
                 "password12!@");
 
-        when(redisService.getData(RESET_PASSWORD, member.getEmail()))
+        when(redisService.getData(RESET_PASSWORD, member.getMemberId()))
                 .thenReturn(passwordToken);
 
         // when, then
