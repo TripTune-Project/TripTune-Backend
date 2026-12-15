@@ -3,6 +3,7 @@ package com.triptune.email.service;
 import com.triptune.email.dto.request.EmailRequest;
 import com.triptune.email.dto.request.EmailTemplateRequest;
 import com.triptune.email.dto.request.VerifyAuthRequest;
+import com.triptune.email.exception.EmailSendException;
 import com.triptune.email.exception.EmailVerifyException;
 import com.triptune.global.message.ErrorCode;
 import com.triptune.global.exception.DataExistException;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import java.security.SecureRandom;
 import java.util.Map;
 import java.util.Random;
 
@@ -37,12 +40,10 @@ public class EmailService {
 
     private static final String IMAGE_FOLDER_PATH = "static/images/";
     private static final String LOGO_IMAGE_NAME = "logo-removebg.png";
-    private static final int LEFT_LIMIT = 48;  // '0'의 ASCII 값
-    private static final int RIGHT_LIMIT = 122; // 'z'의 ASCII 값
-    private static final int NUMERIC_LIMIT = 57; // 숫자의 최대값 '9'
-    private static final int LOWERCASE_LIMIT = 97; // 소문자의 최소값 'a'
-    private static final int UPPERCASE_LIMIT = 65; // 대문자의 최소값 'A'
-    private static final int TARGET_STRING_LENGTH = 6; // 인증 코드 길이
+
+    private static final String CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int AUTH_LENGTH = 6;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final RedisService redisService;
     private final JavaMailSender javaMailSender;
@@ -70,7 +71,6 @@ public class EmailService {
     public void sendCertificationEmail(EmailRequest emailRequest) throws MessagingException {
         String email = emailRequest.getEmail();
         validateUniqueEmail(email);
-        deleteAuthCodeIfExists(email);
 
         String authCode = createAuthCode();
 
@@ -83,7 +83,6 @@ public class EmailService {
 
         MimeMessage emailForm = createEmailTemplate(templateRequest);
 
-//        javaMailSender.send(emailForm);
         redisService.save(
                 RedisKeyType.EMAIL_AUTH_CODE,
                 email,
@@ -91,7 +90,15 @@ public class EmailService {
                 certificationDuration
         );
 
-        log.info("인증 이메일 전송 완료 : {}", email);
+        try{
+            javaMailSender.send(emailForm);
+        } catch (MailException e){
+            log.error("이메일 인증 코드 전송 실패");
+            redisService.deleteData(RedisKeyType.EMAIL_AUTH_CODE, email);
+            throw new EmailSendException(ErrorCode.FAIL_SEND_EMAIL);
+        }
+
+        log.info("이메일 인증 코드 전송 완료");
     }
 
 
@@ -101,20 +108,13 @@ public class EmailService {
         }
     }
 
-    private void deleteAuthCodeIfExists(String email){
-        if(redisService.existData(RedisKeyType.EMAIL_AUTH_CODE, email)){
-            redisService.deleteData(RedisKeyType.EMAIL_AUTH_CODE, email);
-        }
-    }
 
     public String createAuthCode() {
-        Random random = new Random();
-
-        return random.ints(LEFT_LIMIT, RIGHT_LIMIT + 1)
-                .filter(i -> (i <= NUMERIC_LIMIT || i >= UPPERCASE_LIMIT) && (i <= 90 || i >= LOWERCASE_LIMIT))
-                .limit(TARGET_STRING_LENGTH)
-                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
-                .toString();
+        StringBuilder sb = new StringBuilder(AUTH_LENGTH);
+        for (int i = 0; i < AUTH_LENGTH; i++) {
+            sb.append(CHARS.charAt(RANDOM.nextInt(CHARS.length())));
+        }
+        return sb.toString();
     }
 
 
@@ -157,13 +157,20 @@ public class EmailService {
 
         MimeMessage emailForm = createEmailTemplate(templateRequest);
 
-        javaMailSender.send(emailForm);
         redisService.save(
                 RedisKeyType.RESET_PASSWORD,
                 memberId,
                 passwordToken,
                 resetPasswordDuration
         );
+
+        try{
+            javaMailSender.send(emailForm);
+        } catch (MailException e){
+            log.error("비밀번호 초기화 이메일 전송 실패 : {}", memberId);
+            redisService.deleteData(RedisKeyType.RESET_PASSWORD, memberId);
+            throw new EmailSendException(ErrorCode.FAIL_SEND_EMAIL);
+        }
 
         log.info("비밀번호 초기화 이메일 전송 완료 : {}", memberId);
     }
