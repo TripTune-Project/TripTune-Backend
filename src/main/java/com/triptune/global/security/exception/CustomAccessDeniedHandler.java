@@ -23,7 +23,12 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException) throws IOException, ServletException {
-        log.warn("[CustomAccessDeniedHandler(403 접근 권한 없음)] at {}: {}", request.getRequestURI(), accessDeniedException.getMessage());
+        log.warn("[{}] {} {} - {}",
+                ErrorCode.FORBIDDEN_ACCESS,
+                request.getMethod(),
+                request.getRequestURI(),
+                accessDeniedException.getMessage());
+
         jwtErrorResponseWriter.write(response, ErrorCode.FORBIDDEN_ACCESS);
 
     }

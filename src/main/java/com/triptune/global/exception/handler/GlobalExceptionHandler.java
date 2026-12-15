@@ -1,6 +1,7 @@
 package com.triptune.global.exception.handler;
 
 import com.triptune.global.exception.BusinessException;
+import com.triptune.global.message.ErrorCode;
 import com.triptune.global.response.ErrorDataResponse;
 import com.triptune.global.response.ErrorResponse;
 import com.triptune.global.security.jwt.exception.CustomJwtUnAuthorizedException;
@@ -37,16 +38,18 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException ex, HttpServletRequest request){
-        log.warn("[{}] at {}: {}", ex.getClass().getSimpleName(), request.getRequestURI(), ex.getMessage());
-        return new ResponseEntity<>(ErrorResponse.of(ex.getErrorCode()), ex.getErrorCode().getStatus());
+        ErrorCode errorCode = ex.getErrorCode();
+        logBusiness(errorCode, ex, request);
+        return new ResponseEntity<>(ErrorResponse.of(errorCode), errorCode.getStatus());
     }
 
     @ExceptionHandler(ConflictScheduleVersionException.class)
     public ResponseEntity<ErrorDataResponse> handleConflictScheduleVersionException(ConflictScheduleVersionException ex, HttpServletRequest request){
-        log.warn("[ConflictScheduleVersionException] at {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorCode errorCode = ex.getErrorCode();
+        logBusiness(errorCode, ex, request);
+
         return new ResponseEntity<>(
-                ErrorDataResponse.of(ex.getErrorCode(), ex.getEventResponse()),
-                ex.getErrorCode().getStatus()
+                ErrorDataResponse.of(errorCode, ex.getEventResponse()), errorCode.getStatus()
         );
     }
 
@@ -58,8 +61,9 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(CustomJwtUnAuthorizedException.class)
     public ResponseEntity<ErrorResponse> handleCustomJwtUnAuthorizedException(CustomJwtUnAuthorizedException ex, HttpServletRequest request){
-        log.warn("[CustomJwtUnAuthorizedException] at {}: {}", request.getRequestURI(),  ex.getMessage());
-        return new ResponseEntity<>(ErrorResponse.of(ex.getErrorCode()), ex.getErrorCode().getStatus());
+        ErrorCode errorCode = ex.getErrorCode();
+        logBusiness(errorCode, ex, request);
+        return new ResponseEntity<>(ErrorResponse.of(errorCode), errorCode.getStatus());
     }
 
     /**
@@ -71,7 +75,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleMethodArgumentNotValidException(MethodArgumentNotValidException ex, HttpServletRequest request){
-        log.warn("[MethodArgumentNotValidException] at {}: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("[MethodArgumentNotValidException] {} {} - {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
 
         String message = ex.getBindingResult().getAllErrors()
                 .stream()
@@ -91,10 +95,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public void handle404(NoHandlerFoundException ex, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        log.warn("[NoHandlerFoundException] at {}: {}", request.getRequestURI(),  ex.getMessage());
+        log.warn("[NoHandlerFoundException] {} {} - {}", request.getMethod(), request.getRequestURI(),  ex.getMessage());
 
         response.sendRedirect(notFoundErrorURL);
     }
 
+    private void logBusiness(ErrorCode errorCode, Exception ex, HttpServletRequest request){
+        if (errorCode.getStatus().is5xxServerError()){
+            log.error("[{}] {} {} - {}", errorCode, request.getMethod(), request.getRequestURI(), ex.getMessage(), ex);
+        } else{
+            log.warn("[{}] {} {} - {}", errorCode, request.getMethod(), request.getRequestURI(), ex.getMessage());
+        }
+    }
 
 }
