@@ -20,8 +20,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 
@@ -42,8 +42,12 @@ public class EmailServiceTest {
         when(redisService.getData(RedisKeyType.EMAIL_AUTH_CODE, request.getEmail()))
                 .thenReturn("Abcd123");
 
-        // when, then
+        // when
         assertDoesNotThrow(() -> emailService.verifyAuthCode(request));
+
+        // then
+        verify(redisService).save(eq(RedisKeyType.EMAIL_VERIFIED), eq(request.getEmail()), eq("true"), anyLong());
+        verify(redisService).deleteData(RedisKeyType.EMAIL_AUTH_CODE, request.getEmail());
     }
 
     @Test

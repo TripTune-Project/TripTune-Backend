@@ -57,6 +57,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -213,10 +215,9 @@ public class MemberServiceTest {
     }
 
 
-
     @Test
-    @DisplayName("회원가입 시 인증된 이메일이 아니여서 예외 발생")
-    void join_notVerifiedEmail(){
+    @DisplayName("회원가입 시 인증된 이메일이 아니여서 예외 발생1")
+    void join_notVerifiedEmail1(){
         // given
         JoinRequest request = MemberFixture.createMemberRequest(
                 "member@email.com",
@@ -240,6 +241,31 @@ public class MemberServiceTest {
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.NOT_VERIFIED_EMAIL);
     }
 
+    @Test
+    @DisplayName("회원가입 시 인증된 이메일이 아니여서 예외 발생2")
+    void join_notVerifiedEmail2(){
+        // given
+        JoinRequest request = MemberFixture.createMemberRequest(
+                "member@email.com",
+                "password12!@",
+                "password12!@",
+                "nickname"
+        );
+
+        when(memberRepository.existsByEmail(request.getEmail()))
+                .thenReturn(false);
+        when(memberRepository.existsByNickname(request.getNickname()))
+                .thenReturn(false);
+        when(redisService.getData(eq(EMAIL_VERIFIED), anyString()))
+                .thenReturn("false");
+
+        // when
+        EmailVerifyException fail = assertThrows(EmailVerifyException.class,
+                () -> memberService.join(request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.NOT_VERIFIED_EMAIL);
+    }
 
     @Test
     @DisplayName("일반 회원 로그인")
@@ -1142,8 +1168,8 @@ public class MemberServiceTest {
     }
 
     @Test
-    @DisplayName("이메일 변경 시 인증된 이메일이 아니여서 예외 발생")
-    void changeEmail_notVerifiedEmail(){
+    @DisplayName("이메일 변경 시 인증된 이메일이 아니여서 예외 발생1")
+    void changeEmail_notVerifiedEmail1(){
         // given
         Member member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
 
@@ -1161,6 +1187,29 @@ public class MemberServiceTest {
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.NOT_VERIFIED_EMAIL);
     }
+
+
+    @Test
+    @DisplayName("이메일 변경 시 인증된 이메일이 아니여서 예외 발생2")
+    void changeEmail_notVerifiedEmail2(){
+        // given
+        Member member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
+
+        EmailRequest request = MemberFixture.createEmailRequest("changeMember@email.com");
+
+        when(memberRepository.existsByEmail(request.getEmail()))
+                .thenReturn(false);
+        when(redisService.getData(eq(EMAIL_VERIFIED), anyString()))
+                .thenReturn("false");
+
+        // when
+        EmailVerifyException fail = assertThrows(EmailVerifyException.class,
+                () -> memberService.changeEmail(member.getMemberId(), request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.NOT_VERIFIED_EMAIL);
+    }
+
 
     @Test
     @DisplayName("이메일 변경 시 회원 데이터 존재하지 않아 예외 발생")
