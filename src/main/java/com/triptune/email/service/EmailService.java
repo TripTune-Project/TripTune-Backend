@@ -83,7 +83,7 @@ public class EmailService {
 
         MimeMessage emailForm = createEmailTemplate(templateRequest);
 
-        javaMailSender.send(emailForm);
+//        javaMailSender.send(emailForm);
         redisService.save(
                 RedisKeyType.EMAIL_AUTH_CODE,
                 email,
@@ -118,20 +118,23 @@ public class EmailService {
     }
 
 
-    public void verifyAuthCode(VerifyAuthRequest verifyAuthRequest){
-        String savedAuthCode = redisService.getData(RedisKeyType.EMAIL_AUTH_CODE, verifyAuthRequest.getEmail());
+    public void verifyAuthCode(VerifyAuthRequest authRequest){
+        String savedAuthCode = redisService.getData(RedisKeyType.EMAIL_AUTH_CODE, authRequest.getEmail());
         if(savedAuthCode == null){
             throw new EmailVerifyException(ErrorCode.INVALID_AUTH_CODE);
         }
 
-        validateAuthCode(verifyAuthRequest.getAuthCode(), savedAuthCode);
+        validateAuthCode(authRequest.getAuthCode(), savedAuthCode);
 
         redisService.save(
                 RedisKeyType.EMAIL_VERIFIED,
-                verifyAuthRequest.getEmail(),
+                authRequest.getEmail(),
                 RedisKeyType.EMAIL_VERIFIED_VALUE,
                 verificationDuration
         );
+
+        // 인증 후 삭제
+        redisService.deleteData(RedisKeyType.EMAIL_AUTH_CODE, authRequest.getEmail());
     }
 
     private static void validateAuthCode(String authCode, String savedAuthCode) {
