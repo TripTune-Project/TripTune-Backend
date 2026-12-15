@@ -160,6 +160,7 @@ public class MemberServiceTest {
 
         // then
         verify(memberRepository).save(any(Member.class));
+        verify(redisService).deleteData(EMAIL_VERIFIED, request.getEmail());
     }
 
 
@@ -1100,6 +1101,7 @@ public class MemberServiceTest {
         // then
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(member.getEmail()).isEqualTo(request.getEmail());
+        verify(redisService).deleteData(EMAIL_VERIFIED, request.getEmail());
     }
 
     @Test
@@ -1124,6 +1126,7 @@ public class MemberServiceTest {
         // then
         assertThat(member.getJoinType()).isEqualTo(JoinType.SOCIAL);
         assertThat(member.getEmail()).isEqualTo(request.getEmail());
+        verify(redisService).deleteData(EMAIL_VERIFIED, request.getEmail());
     }
 
     @Test
@@ -1148,6 +1151,7 @@ public class MemberServiceTest {
         // then
         assertThat(member.getJoinType()).isEqualTo(JoinType.BOTH);
         assertThat(member.getEmail()).isEqualTo(request.getEmail());
+        verify(redisService).deleteData(EMAIL_VERIFIED, request.getEmail());
     }
 
     @Test

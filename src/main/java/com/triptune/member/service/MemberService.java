@@ -84,6 +84,8 @@ public class MemberService {
                 profileImage
         );
         memberRepository.save(member);
+
+        redisService.deleteData(RedisKeyType.EMAIL_VERIFIED, joinRequest.getEmail());
     }
 
 
@@ -211,6 +213,8 @@ public class MemberService {
 
         Member member = getMemberById(memberId);
         member.updateEmail(emailRequest.getEmail());
+
+        redisService.deleteData(RedisKeyType.EMAIL_VERIFIED, emailRequest.getEmail());
     }
 
     private void validateUniqueEmail(String email){
