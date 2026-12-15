@@ -1,7 +1,6 @@
 package com.triptune.member.service;
 
 import com.triptune.attendee.entity.TravelAttendee;
-import com.triptune.attendee.enums.AttendeePermission;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.bookmark.fixture.BookmarkFixture;
@@ -57,8 +56,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -601,6 +598,8 @@ public class MemberServiceTest {
         // then
         assertThat(member.getPassword()).isEqualTo(request.getPassword());
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
+        verify(redisService).deleteData(RESET_PASSWORD, member.getMemberId());
+        verify(redisService).deleteData(LOGIN, member.getMemberId());
     }
 
     @Test
@@ -630,6 +629,8 @@ public class MemberServiceTest {
         // then
         assertThat(member.getPassword()).isEqualTo(request.getPassword());
         assertThat(member.getJoinType()).isEqualTo(JoinType.BOTH);
+        verify(redisService).deleteData(RESET_PASSWORD, member.getMemberId());
+        verify(redisService).deleteData(LOGIN, member.getMemberId());
     }
 
     @Test
@@ -659,6 +660,8 @@ public class MemberServiceTest {
         // then
         assertThat(member.getPassword()).isEqualTo(request.getPassword());
         assertThat(member.getJoinType()).isEqualTo(JoinType.BOTH);
+        verify(redisService).deleteData(RESET_PASSWORD, member.getMemberId());
+        verify(redisService).deleteData(LOGIN, member.getMemberId());
 
     }
 
