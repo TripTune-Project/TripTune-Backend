@@ -39,6 +39,7 @@ public enum ErrorCode {
     INCORRECT_AUTH_CODE(HttpStatus.BAD_REQUEST, "인증번호가 일치하지 않습니다. 다시 확인해 주세요."),
     INVALID_AUTH_CODE(HttpStatus.BAD_REQUEST, "인증번호가 만료되었거나 요청되지 않았습니다. 새로 인증을 요청해 주세요."),
     NOT_VERIFIED_EMAIL(HttpStatus.BAD_REQUEST, "인증되지 않은 이메일입니다. 이메일 인증을 다시 진행해주세요."),
+    FAIL_SEND_EMAIL(HttpStatus.INTERNAL_SERVER_ERROR, "이메일 전송에 실패했습니다. 다시 시도해주세요."),
 
     // 토큰
     INVALID_TOKEN_TYPE(HttpStatus.UNAUTHORIZED, "지원하지 않는 토큰 유형입니다."),
