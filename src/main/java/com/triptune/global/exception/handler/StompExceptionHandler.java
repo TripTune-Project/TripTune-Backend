@@ -18,7 +18,7 @@ public class StompExceptionHandler {
     @MessageExceptionHandler(ChatException.class)
     @SendToUser(destinations = "/queue/errors", broadcast = false)
     public ErrorResponse handleForbiddenChatException(ChatException ex){
-        log.warn("[{}]: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        log.warn("[{}] WS - {}", ex.getErrorCode(), ex.getMessage());
         return ErrorResponse.of(ex.getErrorCode());
     }
 }

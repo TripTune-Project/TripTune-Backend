@@ -22,8 +22,11 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
-        log.warn("[CustomAuthenticationEntryPoint(401 미인증 접근 시도)] at {}: {}", request.getRequestURI(), authException.getMessage());
-        log.warn("Header 의 Authorization {}", request.getHeader("Authorization") != null ? "존재함" : "존재하지 않음");
+        log.warn("[{}] {} {} - Authorization 헤더 {}",
+                ErrorCode.UNAUTHORIZED_ACCESS,
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getHeader("Authorization") != null ? "있음" : "없음");
 
         jwtErrorResponseWriter.write(response, ErrorCode.UNAUTHORIZED_ACCESS);
 
