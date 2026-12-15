@@ -161,6 +161,9 @@ public class MemberService {
         Member member = getMemberById(memberId);
         String encodedPassword = passwordEncoder.encode(passwordRequest.getPassword());
         member.resetPassword(encodedPassword);
+
+        redisService.deleteData(RedisKeyType.RESET_PASSWORD, memberId);
+        redisService.deleteData(RedisKeyType.LOGIN, memberId);
     }
 
     private void validateResetPasswordToken(Long memberId, String passwordToken) {
