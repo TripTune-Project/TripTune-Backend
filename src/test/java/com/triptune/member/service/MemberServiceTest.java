@@ -934,7 +934,7 @@ public class MemberServiceTest {
         Member member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
         String profileUrl = S3Fixture.createS3ObjectUrl(profileImage.getS3ObjectKey());
 
-        when(memberRepository.findById(1L))
+        when(memberRepository.findByIdWithProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(s3ObjectManager.generateS3ObjectUrl(profileImage.getS3ObjectKey()))
                 .thenReturn(profileUrl);
@@ -955,7 +955,7 @@ public class MemberServiceTest {
         Member member = MemberFixture.createSocialTypeMember("member@email.com", profileImage);;
         String profileUrl = S3Fixture.createS3ObjectUrl(profileImage.getS3ObjectKey());
 
-        when(memberRepository.findById(1L))
+        when(memberRepository.findByIdWithProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(s3ObjectManager.generateS3ObjectUrl(profileImage.getS3ObjectKey()))
                 .thenReturn(profileUrl);
@@ -977,7 +977,7 @@ public class MemberServiceTest {
         Member member = MemberFixture.createBothTypeMember("member@email.com", profileImage);;
         String profileUrl = S3Fixture.createS3ObjectUrl(profileImage.getS3ObjectKey());
 
-        when(memberRepository.findById(1L))
+        when(memberRepository.findByIdWithProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(s3ObjectManager.generateS3ObjectUrl(profileImage.getS3ObjectKey()))
                 .thenReturn(profileUrl);
@@ -995,12 +995,12 @@ public class MemberServiceTest {
     @DisplayName("회원 정보 조회 시 회원 데이터가 없어 예외 발생")
     void getMemberInfo_memberNotFound(){
         // given
-        when(memberRepository.findById(1000L))
+        when(memberRepository.findByIdWithProfileImage(1004L))
                 .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> memberService.getMemberInfo(1000L));
+                () -> memberService.getMemberInfo(1004L));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
@@ -1375,7 +1375,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
@@ -1415,7 +1415,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
@@ -1457,7 +1457,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
@@ -1500,7 +1500,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
@@ -1534,7 +1534,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
@@ -1564,7 +1564,7 @@ public class MemberServiceTest {
         // given
         DeactivateRequest request = MemberFixture.createDeactivateRequest("notMember12!@");
 
-        when(memberRepository.findByIdWithSocialMembers(1000L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1000L))
                 .thenReturn(Optional.empty());
 
         // when
@@ -1587,7 +1587,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest("incorrect_password");
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
 
         // when
@@ -1608,7 +1608,7 @@ public class MemberServiceTest {
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest("incorrect_password");
 
-        when(memberRepository.findByIdWithSocialMembers(1L))
+        when(memberRepository.findByIdWithSocialMembersAndProfileImage(1L))
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(request.getPassword(), member.getPassword()))
                 .thenReturn(false);

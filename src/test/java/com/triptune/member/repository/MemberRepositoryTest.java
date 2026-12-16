@@ -1,7 +1,6 @@
 package com.triptune.member.repository;
 
 import com.triptune.global.config.QuerydslConfig;
-import com.triptune.global.s3.S3ObjectManager;
 import com.triptune.member.entity.Member;
 import com.triptune.member.entity.SocialMember;
 import com.triptune.member.enums.JoinType;
@@ -78,7 +77,7 @@ class MemberRepositoryTest  {
 
     @Test
     @DisplayName("회원의 일반 정보와 소셜 정보 조회 - 소셜 회원")
-    void findByIdWithSocialMembers_socialMember() {
+    void findByIdWithSocialMembersAndProfileImage_social() {
         // given
         ProfileImage profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("memberImage"));
         Member member = memberRepository.save(MemberFixture.createSocialTypeMember("member1@email.com", profileImage));
@@ -87,7 +86,7 @@ class MemberRepositoryTest  {
         SocialMember socialMember2 = socialMemberRepository.save(SocialMemberFixture.createSocialMember(member, SocialType.NAVER, "naver"));
 
         // when
-        Member response = memberRepository.findByIdWithSocialMembers(member.getMemberId()).get();
+        Member response = memberRepository.findByIdWithSocialMembersAndProfileImage(member.getMemberId()).get();
 
         // then
         assertThat(response.getEmail()).isEqualTo(member.getEmail());
@@ -95,28 +94,30 @@ class MemberRepositoryTest  {
         assertThat(response.getSocialMembers().size()).isEqualTo(2);
         assertThat(response.getSocialMembers().get(0).getSocialId()).isEqualTo(socialMember1.getSocialId());
         assertThat(response.getSocialMembers().get(1).getSocialType()).isEqualTo(SocialType.NAVER);
+        assertThat(response.getProfileImage().getS3ObjectKey()).isEqualTo(profileImage.getS3ObjectKey());
     }
 
     @Test
     @DisplayName("회원의 일반 정보와 소셜 정보 조회 - 일반 회원")
-    void findByIdWithSocialMembers_nativeMember() {
+    void findByIdWithSocialMembersAndProfileImage_native() {
         // given
         ProfileImage profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("memberImage"));
         Member member = memberRepository.save(MemberFixture.createNativeTypeMember("member@email.com", profileImage));
 
         // when
-        Member response = memberRepository.findByIdWithSocialMembers(member.getMemberId()).get();
+        Member response = memberRepository.findByIdWithSocialMembersAndProfileImage(member.getMemberId()).get();
 
         // then
         assertThat(response.getEmail()).isEqualTo(member.getEmail());
         assertThat(response.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(response.getSocialMembers().size()).isEqualTo(0);
+        assertThat(response.getProfileImage().getS3ObjectKey()).isEqualTo(profileImage.getS3ObjectKey());
     }
 
 
     @Test
     @DisplayName("회원의 일반 정보와 소셜 정보 조회 - 통합 회원")
-    void findByIdWithSocialMembers_bothMember() {
+    void findByIdWithSocialMembersAndProfileImage_both() {
         // given
         ProfileImage profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("memberImage"));
         Member member = memberRepository.save(MemberFixture.createBothTypeMember("member@email.com", profileImage));
@@ -125,7 +126,7 @@ class MemberRepositoryTest  {
         SocialMember socialMember2 = socialMemberRepository.save(SocialMemberFixture.createSocialMember(member, SocialType.NAVER, "naver"));
 
         // when
-        Member response = memberRepository.findByIdWithSocialMembers(member.getMemberId()).get();
+        Member response = memberRepository.findByIdWithSocialMembersAndProfileImage(member.getMemberId()).get();
 
         // then
         assertThat(response.getEmail()).isEqualTo(member.getEmail());
@@ -133,6 +134,7 @@ class MemberRepositoryTest  {
         assertThat(response.getSocialMembers().size()).isEqualTo(2);
         assertThat(response.getSocialMembers().get(0).getSocialId()).isEqualTo(socialMember1.getSocialId());
         assertThat(response.getSocialMembers().get(1).getSocialType()).isEqualTo(SocialType.NAVER);
+        assertThat(response.getProfileImage().getS3ObjectKey()).isEqualTo(profileImage.getS3ObjectKey());
     }
 
 
