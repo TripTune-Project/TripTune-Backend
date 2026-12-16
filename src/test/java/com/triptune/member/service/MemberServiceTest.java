@@ -1,6 +1,7 @@
 package com.triptune.member.service;
 
 import com.triptune.attendee.entity.TravelAttendee;
+import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.bookmark.fixture.BookmarkFixture;
@@ -69,6 +70,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.triptune.attendee.enums.AttendeePermission.*;
+import static com.triptune.attendee.enums.AttendeeRole.AUTHOR;
 import static com.triptune.bookmark.enums.BookmarkSortType.NAME;
 import static com.triptune.bookmark.enums.BookmarkSortType.NEWEST;
 import static com.triptune.global.redis.enums.RedisKeyType.*;
@@ -1367,11 +1369,9 @@ public class MemberServiceTest {
         Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
         Member guest = MemberFixture.createNativeTypeMemberWithId(2L, "guest@email.com", profileImage);
 
-        List<TravelAttendee> attendees = List.of(
-                TravelAttendeeFixture.createAuthorAttendee(schedule1, member),
-                TravelAttendeeFixture.createGuestAttendee(schedule1, guest, EDIT),
-                TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ)
-        );
+        TravelAttendee authorAttendee = TravelAttendeeFixture.createAuthorAttendeeWithId(1L, schedule1, member);
+        TravelAttendeeFixture.createGuestAttendee(schedule1, guest, EDIT);
+        TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ);
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
@@ -1379,8 +1379,8 @@ public class MemberServiceTest {
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
-        when(travelAttendeeRepository.findAllByMemberId(1L))
-                .thenReturn(attendees);
+        when(travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(1L, AUTHOR))
+                .thenReturn(List.of(authorAttendee.getAttendeeId()));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
@@ -1391,9 +1391,10 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-        assertThat(member.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
+        assertThat(member.getEmail()).isEqualTo(deactivate);
+        assertThat(member.getPassword()).isEqualTo(deactivate);
+        assertThat(member.getNickname()).isEqualTo(deactivate);
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(member.isActive()).isFalse();
     }
@@ -1408,10 +1409,10 @@ public class MemberServiceTest {
 
         Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        List<TravelAttendee> attendees = List.of(
-                TravelAttendeeFixture.createAuthorAttendee(schedule1, member),
-                TravelAttendeeFixture.createAuthorAttendee(schedule2, member)
-        );
+
+        TravelAttendee authorAttendee1 = TravelAttendeeFixture.createAuthorAttendeeWithId(1L, schedule1, member);
+        TravelAttendee authorAttendee2 = TravelAttendeeFixture.createAuthorAttendeeWithId(2L, schedule2, member);
+
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
@@ -1419,8 +1420,8 @@ public class MemberServiceTest {
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
-        when(travelAttendeeRepository.findAllByMemberId(1L))
-                .thenReturn(attendees);
+        when(travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(1L, AUTHOR))
+                .thenReturn(List.of(authorAttendee1.getAttendeeId(), authorAttendee2.getAttendeeId()));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
@@ -1432,9 +1433,10 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-        assertThat(member.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
+        assertThat(member.getEmail()).isEqualTo(deactivate);
+        assertThat(member.getPassword()).isEqualTo(deactivate);
+        assertThat(member.getNickname()).isEqualTo(deactivate);
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(member.isActive()).isFalse();
     }
@@ -1450,10 +1452,9 @@ public class MemberServiceTest {
 
         Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        List<TravelAttendee> attendees = List.of(
-                TravelAttendeeFixture.createGuestAttendee(schedule1, member, ALL),
-                TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ)
-        );
+        TravelAttendeeFixture.createGuestAttendee(schedule1, member, ALL);
+        TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ);
+
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
@@ -1461,8 +1462,8 @@ public class MemberServiceTest {
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
-        when(travelAttendeeRepository.findAllByMemberId(1L))
-                .thenReturn(attendees);
+        when(travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(1L, AUTHOR))
+                .thenReturn(Collections.emptyList());
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
@@ -1474,9 +1475,10 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-        assertThat(member.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
+        assertThat(member.getEmail()).isEqualTo(deactivate);
+        assertThat(member.getPassword()).isEqualTo(deactivate);
+        assertThat(member.getNickname()).isEqualTo(deactivate);
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(member.isActive()).isFalse();
     }
@@ -1493,10 +1495,8 @@ public class MemberServiceTest {
         SocialMemberFixture.createSocialMember(member, SocialType.KAKAO, "kakao");
         SocialMemberFixture.createSocialMember(member, SocialType.NAVER, "naver");
 
-        List<TravelAttendee> attendees = List.of(
-                TravelAttendeeFixture.createAuthorAttendee(schedule1, member),
-                TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ)
-        );
+        TravelAttendee authorAttendee = TravelAttendeeFixture.createAuthorAttendeeWithId(1L, schedule1, member);
+        TravelAttendeeFixture.createGuestAttendee(schedule2, member, READ);
 
         DeactivateRequest request = MemberFixture.createDeactivateRequest(member.getPassword());
 
@@ -1504,8 +1504,8 @@ public class MemberServiceTest {
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
-        when(travelAttendeeRepository.findAllByMemberId(1L))
-                .thenReturn(attendees);
+        when(travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(1L, AUTHOR))
+                .thenReturn(List.of(authorAttendee.getAttendeeId()));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
@@ -1517,12 +1517,12 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-        assertThat(member.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
+        assertThat(member.getEmail()).isEqualTo(deactivate);
+        assertThat(member.getPassword()).isEqualTo(deactivate);
+        assertThat(member.getNickname()).isEqualTo(deactivate);
         assertThat(member.getJoinType()).isEqualTo(JoinType.BOTH);
         assertThat(member.isActive()).isFalse();
-        assertThat(member.getSocialMembers().get(0).getSocialId()).isEqualTo(DeactivateValue.DEACTIVATE.name());
     }
 
 
@@ -1538,7 +1538,7 @@ public class MemberServiceTest {
                 .thenReturn(Optional.of(member));
         when(passwordEncoder.matches(member.getPassword(), request.getPassword()))
                 .thenReturn(true);
-        when(travelAttendeeRepository.findAllByMemberId(1L))
+        when(travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(1L, AUTHOR))
                 .thenReturn(new ArrayList<>());
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
@@ -1551,9 +1551,10 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-        assertThat(member.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(member.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
+        assertThat(member.getEmail()).isEqualTo(deactivate);
+        assertThat(member.getPassword()).isEqualTo(deactivate);
+        assertThat(member.getNickname()).isEqualTo(deactivate);
         assertThat(member.getJoinType()).isEqualTo(JoinType.NATIVE);
         assertThat(member.isActive()).isFalse();
     }

@@ -17,13 +17,17 @@ public interface TravelRouteRepository extends JpaRepository<TravelRoute, Long>,
     Optional<TravelRoute> findByRouteIdAndTravelSchedule_ScheduleId(Long routeId, Long scheduleId);
 
     @Modifying
-    @Query("delete from TravelRoute r where r.travelSchedule.scheduleId = :scheduleId")
+    @Query("DELETE FROM TravelRoute r WHERE r.travelSchedule.scheduleId = :scheduleId")
     void deleteAllByScheduleId(@Param("scheduleId") Long scheduleId);
 
     @Query("""
-        select coalesce(max(r.routeOrder), 0)
-        from TravelRoute r
-        where r.travelSchedule.scheduleId = :scheduleId
+        SELECT COALESCE(MAX(r.routeOrder), 0)
+        FROM TravelRoute r
+        WHERE r.travelSchedule.scheduleId = :scheduleId
     """)
     int findLastRouteOrder(@Param("scheduleId") Long scheduleId);
+
+    @Modifying
+    @Query("DELETE FROM TravelRoute r WHERE r.travelSchedule.scheduleId IN :authorScheduleIds")
+    void deleteAllByScheduleIds(@Param("authorScheduleIds") List<Long> authorScheduleIds);
 }

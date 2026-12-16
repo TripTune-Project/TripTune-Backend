@@ -154,4 +154,32 @@ class TravelRouteRepositoryTest  {
                 );
     }
 
+    @Test
+    @DisplayName("일정들 여행루트 삭제")
+    void deleteAllByScheduleIds() {
+        // given
+        TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule1, place, 1));
+        TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정2"));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule2, place, 1));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule2, place, 2));
+        TravelSchedule schedule3 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정3"));
+
+        List<Long> scheduleIds = List.of(schedule1.getScheduleId(), schedule2.getScheduleId(), schedule3.getScheduleId());
+
+        // when
+        travelRouteRepository.deleteAllByScheduleIds(scheduleIds);
+
+        // then
+        em.flush();
+        em.clear();
+
+        List<TravelRoute> routes1 = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
+        assertThat(routes1).isEmpty();
+        List<TravelRoute> routes2 = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule2.getScheduleId());
+        assertThat(routes2).isEmpty();
+        List<TravelRoute> routes3 = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule3.getScheduleId());
+        assertThat(routes3).isEmpty();
+    }
+
 }

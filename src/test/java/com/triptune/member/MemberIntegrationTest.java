@@ -948,9 +948,10 @@ public class MemberIntegrationTest {
         assertThat(savedTravelSchedules.get(0).getScheduleId()).isEqualTo(schedule2.getScheduleId());
 
         Member deactivatedMember = memberRepository.findById(memberId).orElseThrow();
-        assertThat(deactivatedMember.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(memberId);
+        assertThat(deactivatedMember.getNickname()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getEmail()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getPassword()).isEqualTo(deactivate);
         assertThat(deactivatedMember.getCreatedAt()).isNotEqualTo(deactivatedMember.getUpdatedAt());
         assertThat(deactivatedMember.isActive()).isFalse();
 
@@ -1033,9 +1034,10 @@ public class MemberIntegrationTest {
         em.clear();
 
         Member deactivatedMember = memberRepository.findById(memberId).orElseThrow();
-        assertThat(deactivatedMember.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(memberId);
+        assertThat(deactivatedMember.getNickname()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getEmail()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getPassword()).isEqualTo(deactivate);
         assertThat(deactivatedMember.getCreatedAt()).isNotEqualTo(deactivatedMember.getUpdatedAt());
         assertThat(deactivatedMember.isActive()).isFalse();
 
@@ -1123,9 +1125,10 @@ public class MemberIntegrationTest {
         assertThat(savedTravelSchedules.get(0).getScheduleId()).isEqualTo(schedule.getScheduleId());
 
         Member deactivatedMember = memberRepository.findById(memberId).orElseThrow();
-        assertThat(deactivatedMember.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(memberId);
+        assertThat(deactivatedMember.getNickname()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getEmail()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getPassword()).isEqualTo(deactivate);
         assertThat(deactivatedMember.getCreatedAt()).isNotEqualTo(deactivatedMember.getUpdatedAt());
         assertThat(deactivatedMember.isActive()).isFalse();
 
@@ -1157,10 +1160,11 @@ public class MemberIntegrationTest {
         Long memberId = member.getMemberId();
         String accessToken = jwtUtils.createAccessToken(memberId);
 
-        socialMemberRepository.saveAll(List.of(
-                SocialMemberFixture.createSocialMember(member, SocialType.KAKAO, "kakao"),
-                SocialMemberFixture.createSocialMember(member, SocialType.NAVER, "naver")
-        ));
+        SocialMember socialMember1 = socialMemberRepository.save(SocialMemberFixture.createSocialMember(member, SocialType.KAKAO, "kakao"));
+        SocialMember socialMember2 = socialMemberRepository.save(SocialMemberFixture.createSocialMember(member, SocialType.NAVER, "naver"));
+
+        Long socialMemberId1 = socialMember1.getSocialMemberId();
+        Long socialMemberId2 = socialMember2.getSocialMemberId();
 
         TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트1"));
         TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트2"));
@@ -1224,17 +1228,18 @@ public class MemberIntegrationTest {
         assertThat(savedTravelSchedules.get(0).getScheduleId()).isEqualTo(schedule2.getScheduleId());
 
         Member deactivatedMember = memberRepository.findById(memberId).orElseThrow();
-        assertThat(deactivatedMember.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(memberId);
+        assertThat(deactivatedMember.getNickname()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getEmail()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getPassword()).isEqualTo(deactivate);
         assertThat(deactivatedMember.getCreatedAt()).isNotEqualTo(deactivatedMember.getUpdatedAt());
         assertThat(deactivatedMember.isActive()).isFalse();
 
         List<SocialMember> socialMembers = socialMemberRepository.findAll();
         assertThat(socialMembers).hasSize(2);
-        assertThat(socialMembers.get(0).getSocialId()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        assertThat(socialMembers.get(0).getSocialId()).isEqualTo(DeactivateValue.DEACTIVATE.generate(socialMemberId1));
         assertThat(socialMembers.get(0).getCreatedAt()).isNotEqualTo(socialMembers.get(0).getUpdatedAt());
-        assertThat(socialMembers.get(1).getSocialId()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        assertThat(socialMembers.get(1).getSocialId()).isEqualTo(DeactivateValue.DEACTIVATE.generate(socialMemberId2));
         assertThat(socialMembers.get(1).getCreatedAt()).isNotEqualTo(socialMembers.get(1).getUpdatedAt());
 
         assertThat(bookmarkRepository.findAll()).isEmpty();
@@ -1302,9 +1307,10 @@ public class MemberIntegrationTest {
         em.clear();
 
         Member deactivatedMember = memberRepository.findById(memberId).orElseThrow();
-        assertThat(deactivatedMember.getNickname()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getEmail()).isEqualTo(DeactivateValue.DEACTIVATE.name());
-        assertThat(deactivatedMember.getPassword()).isEqualTo(DeactivateValue.DEACTIVATE.name());
+        String deactivate = DeactivateValue.DEACTIVATE.generate(memberId);
+        assertThat(deactivatedMember.getNickname()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getEmail()).isEqualTo(deactivate);
+        assertThat(deactivatedMember.getPassword()).isEqualTo(deactivate);
         assertThat(deactivatedMember.getCreatedAt()).isNotEqualTo(deactivatedMember.getUpdatedAt());
         assertThat(deactivatedMember.isActive()).isFalse();
 

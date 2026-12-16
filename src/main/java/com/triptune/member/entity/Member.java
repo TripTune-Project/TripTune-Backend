@@ -102,7 +102,7 @@ public class Member extends BaseTimeEntity {
 
     public void deactivate() {
         //(이메일, 닉네임, 비밀번호, 리프레시 토큰)
-        String deactivation = DeactivateValue.DEACTIVATE.name();
+        String deactivation = DeactivateValue.DEACTIVATE.generate(memberId);
 
         this.nickname = deactivation;
         this.email = deactivation;
