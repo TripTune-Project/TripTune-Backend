@@ -367,6 +367,8 @@ public class MemberServiceTest {
 
         when(memberRepository.findByNickname(member.getNickname()))
                 .thenReturn(Optional.of(member));
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         memberService.logout(request, ACCESS_TOKEN);
@@ -387,6 +389,8 @@ public class MemberServiceTest {
 
         when(memberRepository.findByNickname(member.getNickname()))
                 .thenReturn(Optional.of(member));
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         memberService.logout(request, ACCESS_TOKEN);
@@ -406,6 +410,8 @@ public class MemberServiceTest {
 
         when(memberRepository.findByNickname(member.getNickname()))
                 .thenReturn(Optional.of(member));
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         memberService.logout(request, ACCESS_TOKEN);
@@ -413,6 +419,28 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+    }
+
+
+    @Test
+    @DisplayName("일반 회원 로그아웃 시 ttl 지나 블랙리스트 등록 안할 경우")
+    void logout_noRemainingTtl(){
+        // given
+        Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
+
+        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
+
+        when(memberRepository.findByNickname(member.getNickname()))
+                .thenReturn(Optional.of(member));
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(-1L);
+
+        // when
+        memberService.logout(request, ACCESS_TOKEN);
+
+        // then
+        verify(redisService).deleteData(LOGIN, member.getMemberId());
+        verify(redisService, never()).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
     }
 
     @Test
@@ -1353,6 +1381,8 @@ public class MemberServiceTest {
                 .thenReturn(true);
         when(travelAttendeeRepository.findAllByMemberId(1L))
                 .thenReturn(attendees);
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         assertDoesNotThrow(() -> memberService.deactivateMember(1L, ACCESS_TOKEN, request));
@@ -1391,6 +1421,8 @@ public class MemberServiceTest {
                 .thenReturn(true);
         when(travelAttendeeRepository.findAllByMemberId(1L))
                 .thenReturn(attendees);
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         assertDoesNotThrow(
@@ -1431,6 +1463,8 @@ public class MemberServiceTest {
                 .thenReturn(true);
         when(travelAttendeeRepository.findAllByMemberId(1L))
                 .thenReturn(attendees);
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         assertDoesNotThrow(
@@ -1472,6 +1506,8 @@ public class MemberServiceTest {
                 .thenReturn(true);
         when(travelAttendeeRepository.findAllByMemberId(1L))
                 .thenReturn(attendees);
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         assertDoesNotThrow(
@@ -1504,6 +1540,8 @@ public class MemberServiceTest {
                 .thenReturn(true);
         when(travelAttendeeRepository.findAllByMemberId(1L))
                 .thenReturn(new ArrayList<>());
+        when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
+                .thenReturn(10L);
 
         // when
         assertDoesNotThrow(

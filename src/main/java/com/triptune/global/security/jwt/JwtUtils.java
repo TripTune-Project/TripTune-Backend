@@ -41,8 +41,6 @@ public class JwtUtils {
     @Value("${spring.jwt.token.password-token-ttl}")
     private long passwordTokenTtl;
 
-    @Value("${spring.jwt.token.logout-token-ttl}")
-    private long logoutTokenTtl;
 
     public JwtUtils(@Value("${spring.jwt.secret}") String secretKey, CustomUserDetailsService userDetailsService, RedisService redisService){
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
@@ -179,8 +177,11 @@ public class JwtUtils {
         return refreshTokenTtl / 1000;   // 밀리초 → 초
     }
 
+    public long getRemainingTtlSeconds(String token) {
+        Claims claims = parseClaims(token);
+        long remainingTtl = claims.getExpiration().getTime() - System.currentTimeMillis();
 
-    public long getLogoutTtlSeconds() {
-        return logoutTokenTtl / 1000;
+        return remainingTtl / 1000;
     }
 }
+

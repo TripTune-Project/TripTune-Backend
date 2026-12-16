@@ -321,6 +321,8 @@ public class MemberIntegrationTest {
                 c.startsWith(CookieType.NICKNAME.getKey() + "=")
                         && c.contains("Max-Age=0")
         );
+        verify(redisService).deleteData(LOGIN, member.getMemberId());
+        verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
     }
 
 
