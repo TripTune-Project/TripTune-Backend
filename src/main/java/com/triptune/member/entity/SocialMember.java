@@ -45,7 +45,7 @@ public class SocialMember extends BaseTimeEntity {
     }
 
     public void deactivate() {
-        this.socialId = DeactivateValue.DEACTIVATE.name();
+        this.socialId = DeactivateValue.DEACTIVATE.generate(socialMemberId);
     }
 
     public void assignMember(Member member) {

@@ -1,5 +1,6 @@
 package com.triptune.member.service;
 
+import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.bookmark.enums.BookmarkSortType;
 import com.triptune.bookmark.repository.BookmarkRepository;
 import com.triptune.bookmark.repository.dto.PlaceBookmarkQueryDto;
@@ -16,6 +17,7 @@ import com.triptune.global.security.jwt.TokenType;
 import com.triptune.global.security.jwt.exception.CustomJwtUnAuthorizedException;
 import com.triptune.global.security.jwt.JwtUtils;
 import com.triptune.global.util.PageUtils;
+import com.triptune.member.entity.SocialMember;
 import com.triptune.member.exception.InvalidPasswordResetTokenException;
 import com.triptune.member.service.dto.LoginResult;
 import com.triptune.member.dto.request.*;
@@ -32,6 +34,7 @@ import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.chat.repository.ChatMessageRepository;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.route.repository.TravelRouteRepository;
+import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.travel.dto.response.PlaceBookmarkResponse;
 import jakarta.annotation.Nonnull;
@@ -273,19 +276,15 @@ public class MemberService {
     }
 
     private void deleteMemberSchedules(Long memberId) {
-        List<TravelAttendee> myAttendees = travelAttendeeRepository.findAllByMemberId(memberId);
-        List<Long> authorScheduleIds = extractAuthorScheduleId(myAttendees);
+        // 작성자인 일정 Ids
+        List<Long> authorScheduleIds = travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(memberId, AttendeeRole.AUTHOR);
 
-        // 내가 참석자로 있는 일정에서 내 데이터 삭제
-        travelAttendeeRepository.deleteAll(myAttendees);
+        travelAttendeeRepository.deleteAllByMemberId(memberId);                 // 탈퇴 회원의 참석자 데이터 삭제
+        chatMessageRepository.deleteAllByScheduleIdIn(authorScheduleIds);       // 채팅 삭제
+        travelRouteRepository.deleteAllByScheduleIds(authorScheduleIds);        // 여행 루트 삭제
+        travelAttendeeRepository.deleteAllByScheduleIdIn(authorScheduleIds);    // 해당 일정의 참석자들 데이터 삭제
+        travelScheduleRepository.deleteAllByIdInBatch(authorScheduleIds);       // 일정 삭제
 
-        // 내가 작성자인 일정 관련 정보 통째로 삭제 : 채팅, 여행 루트, 참석자, 일정
-        for (Long scheduleId : authorScheduleIds) {
-            chatMessageRepository.deleteAllByScheduleId(scheduleId);
-            travelRouteRepository.deleteAllByScheduleId(scheduleId);
-            travelAttendeeRepository.deleteAllByScheduleId(scheduleId);
-            travelScheduleRepository.deleteById(scheduleId);
-        }
     }
 
     @Nonnull

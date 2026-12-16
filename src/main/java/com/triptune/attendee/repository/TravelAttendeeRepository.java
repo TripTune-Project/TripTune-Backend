@@ -15,30 +15,40 @@ import java.util.Optional;
 public interface TravelAttendeeRepository extends JpaRepository<TravelAttendee, Long>, TravelAttendeeRepositoryCustom {
     boolean existsByTravelSchedule_ScheduleIdAndMember_MemberId(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId);
     Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndMember_MemberId(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId);
-    boolean existsByTravelSchedule_ScheduleIdAndMember_MemberIdAndRole(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId, @Param("role") AttendeeRole role);
     int countByTravelSchedule_ScheduleId(@Param("scheduleId") Long scheduleId);
     Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndAttendeeId(@Param("scheduleId") Long scheduleId, @Param("attendeeId") Long attendeeId);
 
 
     @Query("""
-        select count(ta) > 0
-        from TravelAttendee ta
-        where ta.travelSchedule.scheduleId = :scheduleId
-            and ta.member.memberId = :memberId
-            and ta.role = :role
+        SELECT COUNT(ta) > 0
+        FROM TravelAttendee ta
+        WHERE ta.travelSchedule.scheduleId = :scheduleId
+            AND ta.member.memberId = :memberId
+            AND ta.role = :role
     """)
     boolean existsAttendee(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId, @Param("role") AttendeeRole role);
 
 
     @Modifying
-    @Query("select a from TravelAttendee a where a.travelSchedule.scheduleId = :scheduleId")
+    @Query("SELECT a FROM TravelAttendee a WHERE a.travelSchedule.scheduleId = :scheduleId")
     List<TravelAttendee> findAllByScheduleId(@Param("scheduleId") Long scheduleId);
 
     @Modifying
-    @Query("select a from TravelAttendee a where a.member.memberId = :memberId")
+    @Query("SELECT a FROM TravelAttendee a WHERE a.member.memberId = :memberId")
     List<TravelAttendee> findAllByMemberId(@Param("memberId") Long memberId);
 
     @Modifying
-    @Query("delete from TravelAttendee a where a.travelSchedule.scheduleId = :scheduleId")
+    @Query("DELETE FROM TravelAttendee a WHERE a.travelSchedule.scheduleId = :scheduleId")
     void deleteAllByScheduleId(@Param("scheduleId") Long scheduleId);
+
+    @Query("SELECT a.travelSchedule.scheduleId FROM TravelAttendee a WHERE a.member.memberId = :memberId AND a.role = :role")
+    List<Long> findScheduleIdsByMemberIdAndRole(@Param("memberId") Long memberId, @Param("role") AttendeeRole role);
+
+    @Modifying
+    @Query("DELETE FROM TravelAttendee a WHERE a.member.memberId = :memberId")
+    void deleteAllByMemberId(@Param("memberId") Long memberId);
+
+    @Modifying
+    @Query("DELETE FROM TravelAttendee a WHERE a.travelSchedule.scheduleId in :scheduleIds")
+    void deleteAllByScheduleIdIn(@Param("scheduleIds") List<Long> scheduleIds);
 }

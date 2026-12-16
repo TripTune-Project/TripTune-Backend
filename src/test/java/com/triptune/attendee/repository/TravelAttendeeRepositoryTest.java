@@ -23,8 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 
-import static com.triptune.attendee.enums.AttendeePermission.ALL;
-import static com.triptune.attendee.enums.AttendeePermission.READ;
+import static com.triptune.attendee.enums.AttendeePermission.*;
 import static com.triptune.attendee.enums.AttendeeRole.AUTHOR;
 import static com.triptune.attendee.enums.AttendeeRole.GUEST;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -182,5 +181,101 @@ public class TravelAttendeeRepositoryTest {
         assertThat(schedule2Attendees).hasSize(1);
         assertThat(schedule2Attendees.get(0).getAttendeeId()).isEqualTo(otherAttendee.getAttendeeId());
     }
+
+    @Test
+    @DisplayName("작성자 정보(id,권한)을 이용해 scheduleId 리스트 조회")
+    void findScheduleIdsByMemberIdAndRole() {
+        // given
+        TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+
+        TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule2, member1));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member2, CHAT));
+
+        TravelSchedule schedule3 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
+
+        // when
+        List<Long> response = travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(member1.getMemberId(), AUTHOR);
+
+        // then
+        // then
+        assertThat(response)
+                .hasSize(2)
+                .containsExactlyInAnyOrder(
+                        schedule1.getScheduleId(),
+                        schedule2.getScheduleId()
+                );
+    }
+
+
+    @Test
+    @DisplayName("memberId 이용해 참석자 정보 삭제")
+    void deleteAllByMemberId() {
+        // given
+        TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+
+        TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule2, member1));
+        TravelAttendee attendee1 = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member2, CHAT));
+
+        TravelSchedule schedule3 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        TravelAttendee attendee2 = travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
+
+        // when
+        travelAttendeeRepository.deleteAllByMemberId(member1.getMemberId());
+
+        // then
+        em.flush();
+        em.clear();
+
+        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        assertThat(result1).isEmpty();
+        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByScheduleId(schedule2.getScheduleId());
+        assertThat(result2).hasSize(1);
+        assertThat(result2.get(0).getAttendeeId()).isEqualTo(attendee1.getAttendeeId());
+        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByScheduleId(schedule3.getScheduleId());
+        assertThat(result3).hasSize(1);
+        assertThat(result3.get(0).getAttendeeId()).isEqualTo(attendee2.getAttendeeId());
+
+
+    }
+
+
+    @Test
+    @DisplayName("scheduleIds 이용해 참석자 정보 삭제")
+    void deleteAllByScheduleIdIn() {
+        // given
+        TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+
+        TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule2, member1));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member2, CHAT));
+
+        TravelSchedule schedule3 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("일정1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
+
+        List<Long> scheduleIds = List.of(schedule1.getScheduleId(), schedule2.getScheduleId(), schedule3.getScheduleId());
+
+        // when
+        travelAttendeeRepository.deleteAllByScheduleIdIn(scheduleIds);
+
+        // then
+        em.flush();
+        em.clear();
+
+        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        assertThat(result1).isEmpty();
+        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByScheduleId(schedule2.getScheduleId());
+        assertThat(result2).isEmpty();
+        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByScheduleId(schedule3.getScheduleId());
+        assertThat(result3).isEmpty();
+
+
+    }
+
 
 }
