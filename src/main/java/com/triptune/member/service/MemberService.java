@@ -36,8 +36,6 @@ import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.travel.dto.response.PlaceBookmarkResponse;
 import jakarta.annotation.Nonnull;
 import jakarta.mail.MessagingException;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -47,7 +45,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -325,12 +322,16 @@ public class MemberService {
 
     private void redisMemberLogout(Long memberId, String accessToken, Member member) {
         redisService.deleteData(RedisKeyType.LOGIN, memberId);
-        redisService.save(
-                RedisKeyType.LOGOUT,
-                member.getMemberId(),
-                accessToken,
-                jwtUtils.getLogoutTtlSeconds()
-        );
+
+        long remainingTtl = jwtUtils.getRemainingTtlSeconds(accessToken);
+        if (remainingTtl > 0){
+            redisService.save(
+                    RedisKeyType.LOGOUT,
+                    member.getMemberId(),
+                    accessToken,
+                    remainingTtl
+            );
+        }
     }
 
 

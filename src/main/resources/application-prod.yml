@@ -41,7 +41,6 @@ spring:
       access-token-ttl: 3600000       # 1시간
       refresh-token-ttl: 604800000    # 7일
       password-token-ttl: 3600000     # 1시간
-      logout-token-ttl: 3600000       # 1시간
 
   security:
     oauth2:
