@@ -287,14 +287,6 @@ public class MemberService {
 
     }
 
-    @Nonnull
-    private static List<Long> extractAuthorScheduleId(List<TravelAttendee> attendees) {
-        return attendees.stream()
-                .filter(attendee -> attendee.getRole().isAuthor())
-                .map(attendee -> attendee.getTravelSchedule().getScheduleId())
-                .toList();
-    }
-
     private void validateSocialMember(Member member, ErrorCode errorCode) {
         if (member.isSocialMember()){
             throw new UnsupportedSocialMemberException(errorCode);
