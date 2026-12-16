@@ -189,7 +189,9 @@ public class MemberService {
 
 
     public MemberInfoResponse getMemberInfo(Long memberId) {
-        Member member = getMemberById(memberId);
+        Member member = memberRepository.findByIdWithProfileImage(memberId)
+                .orElseThrow(() -> new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
+
         String profileImageUrl = s3ObjectManager.generateS3ObjectUrl(member.getProfileImage().getS3ObjectKey());
         return MemberInfoResponse.from(member, profileImageUrl);
     }
@@ -246,7 +248,7 @@ public class MemberService {
     @Transactional
     public void deactivateMember(Long memberId, String accessToken, DeactivateRequest deactivateRequest) {
         // 1. 회원 조회
-        Member member = getMemberWithSocialMembers(memberId);
+        Member member = getMemberWithProfile(memberId);
 
         // 2. 소셜 회원인지, 비밀번호 맞는지 먼저 확인
         validateSocialMember(member, ErrorCode.SOCIAL_MEMBER_DEACTIVATE_NOT_ALLOWED);
@@ -300,8 +302,8 @@ public class MemberService {
         }
     }
 
-    private Member getMemberWithSocialMembers(Long memberId){
-        return memberRepository.findByIdWithSocialMembers(memberId)
+    private Member getMemberWithProfile(Long memberId){
+        return memberRepository.findByIdWithSocialMembersAndProfileImage(memberId)
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
     }
 
