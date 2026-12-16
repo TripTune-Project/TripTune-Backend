@@ -308,7 +308,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
             return null;
         }
 
-        return travelPlace.apiContentType.apiContentTypeId.eq(themeType.getApiContentTypeId());
+        return travelPlace.contentType.apiContentTypeCode.eq(themeType.getApiContentTypeCode());
     }
 
 

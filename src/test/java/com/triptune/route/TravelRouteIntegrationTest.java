@@ -1,12 +1,12 @@
 package com.triptune.route;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
 import com.triptune.common.fixture.*;
-import com.triptune.common.repository.ApiContentTypeRepository;
+import com.triptune.common.repository.ContentTypeRepository;
 import com.triptune.common.repository.CityRepository;
 import com.triptune.common.repository.CountryRepository;
 import com.triptune.common.repository.DistrictRepository;
@@ -81,7 +81,7 @@ public class TravelRouteIntegrationTest {
     @Autowired private DistrictRepository districtRepository;
     @Autowired private TravelImageRepository travelImageRepository;
     @Autowired private TravelRouteRepository travelRouteRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
     @Autowired private EntityManager em;
 
@@ -101,7 +101,7 @@ public class TravelRouteIntegrationTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District district = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ATTRACTIONS));
 
         ProfileImage profileImage1 = profileImageRepository.save(ProfileImageFixture.createProfileImage("test1"));
         member1 = memberRepository.save(MemberFixture.createNativeTypeMember("member1@email.com", profileImage1));
@@ -119,7 +119,7 @@ public class TravelRouteIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지1"
                 )
         );
@@ -132,7 +132,7 @@ public class TravelRouteIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지2"
                 )
         );
@@ -146,7 +146,7 @@ public class TravelRouteIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지3"
                 )
         );

@@ -2,11 +2,11 @@ package com.triptune.schedule.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.triptune.attendee.exception.ForbiddenAttendeeException;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
-import com.triptune.common.fixture.ApiContentTypeFixture;
+import com.triptune.common.fixture.ContentTypeFixture;
 import com.triptune.common.fixture.CityFixture;
 import com.triptune.common.fixture.CountryFixture;
 import com.triptune.common.fixture.DistrictFixture;
@@ -102,14 +102,14 @@ public class TravelScheduleControllerTest {
         City city = CityFixture.createSeoul(country);
         District gangnam = DistrictFixture.createDistrict(city, "강남구");
         District jungGu = DistrictFixture.createDistrict(city, "중구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ATTRACTIONS);
 
         place1WithThumb = TravelPlaceFixture.createTravelPlaceWithId(
                 1L,
                 country,
                 city,
                 gangnam,
-                apiContentType,
+                contentType,
                 "여행지1"
         );
         TravelImage place1Thumb = TravelImageFixture.createTravelImage(place1WithThumb, "test1", true);
@@ -120,7 +120,7 @@ public class TravelScheduleControllerTest {
                 country,
                 city,
                 jungGu,
-                apiContentType,
+                contentType,
                 "여행지2"
         );
         TravelImage place2Thumb = TravelImageFixture.createTravelImage(place2WithThumb, "test1", true);
@@ -131,7 +131,7 @@ public class TravelScheduleControllerTest {
                 country,
                 city,
                 gangnam,
-                apiContentType,
+                contentType,
                 "여행지3"
         );
 

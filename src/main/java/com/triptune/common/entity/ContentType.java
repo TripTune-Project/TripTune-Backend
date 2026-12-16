@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ApiContentType {
+public class ContentType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -18,17 +18,17 @@ public class ApiContentType {
     @Column(name = "content_type_name")
     private String contentTypeName;
 
-    @Column(name = "api_content_type_id")
-    private Integer apiContentTypeId;
+    @Column(name = "api_content_type_code")
+    private Integer apiContentTypeCode;
 
 
-    private ApiContentType(String contentTypeName, Integer apiContentTypeId) {
+    private ContentType(String contentTypeName, Integer apiContentTypeCode) {
         this.contentTypeName = contentTypeName;
-        this.apiContentTypeId = apiContentTypeId;
+        this.apiContentTypeCode = apiContentTypeCode;
     }
 
-    public static ApiContentType createApiContentType(String contentTypeName, Integer apiContentTypeId) {
-        return new ApiContentType(contentTypeName, apiContentTypeId);
+    public static ContentType createContentType(String contentTypeName, Integer apiContentTypeCode) {
+        return new ContentType(contentTypeName, apiContentTypeCode);
     }
 
 

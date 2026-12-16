@@ -4,7 +4,6 @@ import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.common.entity.*;
 import com.triptune.common.fixture.*;
 import com.triptune.common.repository.*;
-import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.member.entity.Member;
 import com.triptune.member.fixture.MemberFixture;
 import com.triptune.member.repository.MemberRepository;
@@ -14,7 +13,6 @@ import com.triptune.profile.repository.ProfileImageRepository;
 import com.triptune.route.repository.TravelRouteRepository;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.route.fixture.TravelRouteFixture;
-import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
 import com.triptune.schedule.fixture.TravelScheduleFixture;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
@@ -33,7 +31,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,7 +45,6 @@ import static java.lang.Thread.sleep;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @DataJpaTest
@@ -63,7 +59,7 @@ public class TravelScheduleRepositoryTest {
     @Autowired private CountryRepository countryRepository;
     @Autowired private DistrictRepository districtRepository;
     @Autowired private TravelImageRepository travelImageRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private MemberRepository memberRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
     @Autowired private EntityManager em;
@@ -84,14 +80,14 @@ public class TravelScheduleRepositoryTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District district = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
 
         place1WithThumb = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
                     country,
                     city,
                     district,
-                    apiContentType,
+                        contentType,
                     "여행지1"
                 )
         );
@@ -104,7 +100,7 @@ public class TravelScheduleRepositoryTest {
                     country,
                     city,
                     district,
-                    apiContentType,
+                        contentType,
                     "여행지3"
                 )
         );
@@ -117,7 +113,7 @@ public class TravelScheduleRepositoryTest {
                     country,
                     city,
                     district,
-                    apiContentType,
+                        contentType,
                     "여행지2"
                 )
         );

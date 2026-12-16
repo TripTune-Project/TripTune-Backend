@@ -1,11 +1,11 @@
 package com.triptune.travel.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
-import com.triptune.common.fixture.ApiContentTypeFixture;
+import com.triptune.common.fixture.ContentTypeFixture;
 import com.triptune.common.fixture.CityFixture;
 import com.triptune.common.fixture.CountryFixture;
 import com.triptune.common.fixture.DistrictFixture;
@@ -76,8 +76,8 @@ public class TravelPlaceControllerTest {
     private City city;
     private District gangnam;
     private District seongdong;
-    private ApiContentType attractionContentType;
-    private ApiContentType lodgingContentType;
+    private ContentType attractionContentType;
+    private ContentType lodgingContentType;
 
     private Member member;
 
@@ -89,8 +89,8 @@ public class TravelPlaceControllerTest {
         gangnam = DistrictFixture.createDistrict(city, "강남구");
         seongdong = DistrictFixture.createDistrict(city, "성동구");
 
-        attractionContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
-        lodgingContentType = ApiContentTypeFixture.createApiContentType(ThemeType.LODGING);
+        attractionContentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
+        lodgingContentType = ContentTypeFixture.createContentType(ThemeType.LODGING);
 
         ProfileImage profileImage = ProfileImageFixture.createProfileImage("member1Image");
         member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);

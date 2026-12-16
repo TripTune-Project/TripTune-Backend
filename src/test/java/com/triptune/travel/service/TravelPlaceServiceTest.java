@@ -54,9 +54,9 @@ public class TravelPlaceServiceTest {
     private City seoul;
     private District gangnam;
 
-    private ApiContentType attractionContentType;
-    private ApiContentType sportsContentType;
-    private ApiContentType lodgingContentType;
+    private ContentType attractionContentType;
+    private ContentType sportsContentType;
+    private ContentType lodgingContentType;
 
     private Member member;
 
@@ -65,9 +65,9 @@ public class TravelPlaceServiceTest {
         country = CountryFixture.createCountry();
         seoul = CityFixture.createSeoul(country);
         gangnam = DistrictFixture.createDistrict(seoul, "강남구");
-        attractionContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
-        sportsContentType = ApiContentTypeFixture.createApiContentType(ThemeType.SPORTS);
-        lodgingContentType = ApiContentTypeFixture.createApiContentType(ThemeType.LODGING);
+        attractionContentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
+        sportsContentType = ContentTypeFixture.createContentType(ThemeType.SPORTS);
+        lodgingContentType = ContentTypeFixture.createContentType(ThemeType.LODGING);
 
         ProfileImage profileImage = ProfileImageFixture.createProfileImage("memberImage");
         member = MemberFixture.createNativeTypeMember("member", profileImage);
@@ -547,7 +547,7 @@ public class TravelPlaceServiceTest {
 
         // then
         assertThat(response.getPlaceName()).isEqualTo(attractionPlace.getPlaceName());
-        assertThat(response.getPlaceType()).isEqualTo(attractionPlace.getApiContentType().getContentTypeName());
+        assertThat(response.getPlaceType()).isEqualTo(attractionPlace.getContentType().getContentTypeName());
         assertThat(response.getCheckInTime()).isNull();
         assertThat(response.getCheckOutTime()).isNull();
         assertThat(response.isBookmarkStatus()).isTrue();
@@ -575,7 +575,7 @@ public class TravelPlaceServiceTest {
 
         // then
         assertThat(response.getPlaceName()).isEqualTo(attractionPlace.getPlaceName());
-        assertThat(response.getPlaceType()).isEqualTo(attractionPlace.getApiContentType().getContentTypeName());
+        assertThat(response.getPlaceType()).isEqualTo(attractionPlace.getContentType().getContentTypeName());
         assertThat(response.getCheckInTime()).isNull();
         assertThat(response.getCheckOutTime()).isNull();
         assertThat(response.isBookmarkStatus()).isFalse();
@@ -605,7 +605,7 @@ public class TravelPlaceServiceTest {
         // then
         assertThat(response.getPlaceName()).isEqualTo(lodgingPlace.getPlaceName());
         assertThat(response.getDescription()).isEqualTo(lodgingPlace.getDescription());
-        assertThat(response.getPlaceType()).isEqualTo(lodgingPlace.getApiContentType().getContentTypeName());
+        assertThat(response.getPlaceType()).isEqualTo(lodgingPlace.getContentType().getContentTypeName());
         assertThat(response.getUseTime()).isNull();
         assertThat(response.getCheckInTime()).isEqualTo(lodgingPlace.getCheckInTime());
         assertThat(response.getCheckOutTime()).isEqualTo(lodgingPlace.getCheckOutTime());
@@ -636,7 +636,7 @@ public class TravelPlaceServiceTest {
         // then
         assertThat(response.getPlaceName()).isEqualTo(lodgingPlace.getPlaceName());
         assertThat(response.getDescription()).isEqualTo(lodgingPlace.getDescription());
-        assertThat(response.getPlaceType()).isEqualTo(lodgingPlace.getApiContentType().getContentTypeName());
+        assertThat(response.getPlaceType()).isEqualTo(lodgingPlace.getContentType().getContentTypeName());
         assertThat(response.getUseTime()).isNull();
         assertThat(response.getCheckInTime()).isEqualTo(lodgingPlace.getCheckInTime());
         assertThat(response.getCheckOutTime()).isEqualTo(lodgingPlace.getCheckOutTime());

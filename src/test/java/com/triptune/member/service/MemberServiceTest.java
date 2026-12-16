@@ -1,14 +1,13 @@
 package com.triptune.member.service;
 
 import com.triptune.attendee.entity.TravelAttendee;
-import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.repository.BookmarkRepository;
 import com.triptune.bookmark.repository.dto.PlaceBookmarkQueryDto;
 import com.triptune.chat.repository.ChatMessageRepository;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
@@ -119,20 +118,20 @@ public class MemberServiceTest {
         Country country = CountryFixture.createCountry();
         City city = CityFixture.createSeoul(country);
         District district = DistrictFixture.createDistrict(city, "강남구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
 
         profileImage = ProfileImageFixture.createProfileImage("memberImage");
 
-        place1WithThumb = TravelPlaceFixture.createTravelPlace(country, city, district, apiContentType, "가장소");
+        place1WithThumb = TravelPlaceFixture.createTravelPlace(country, city, district, contentType, "가장소");
         place1Thumb = TravelImageFixture.createTravelImage(place1WithThumb, "test", true);
         TravelImageFixture.createTravelImage(place1WithThumb, "test2", false);
         place1ThumbUrl = S3Fixture.createS3ObjectUrl(place1Thumb.getS3ObjectKey());
 
-        place2WithThumb = TravelPlaceFixture.createTravelPlace(country, city, district, apiContentType, "나장소");
+        place2WithThumb = TravelPlaceFixture.createTravelPlace(country, city, district, contentType, "나장소");
         place2Thumb = TravelImageFixture.createTravelImage(place2WithThumb, "test", true);
         place2ThumbUrl = S3Fixture.createS3ObjectUrl(place2Thumb.getS3ObjectKey());
 
-        place3WithoutThumb = TravelPlaceFixture.createTravelPlace(country, city, district, apiContentType, "다장소");
+        place3WithoutThumb = TravelPlaceFixture.createTravelPlace(country, city, district, contentType, "다장소");
         TravelImageFixture.createTravelImage(place3WithoutThumb, "test", true);
     }
 
