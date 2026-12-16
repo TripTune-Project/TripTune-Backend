@@ -3,12 +3,12 @@ package com.triptune.member;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.repository.BookmarkRepository;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
 import com.triptune.common.fixture.*;
-import com.triptune.common.repository.ApiContentTypeRepository;
+import com.triptune.common.repository.ContentTypeRepository;
 import com.triptune.common.repository.CityRepository;
 import com.triptune.common.repository.CountryRepository;
 import com.triptune.common.repository.DistrictRepository;
@@ -17,7 +17,6 @@ import com.triptune.email.service.EmailService;
 import com.triptune.global.message.ErrorCode;
 import com.triptune.global.message.SuccessCode;
 import com.triptune.global.redis.RedisService;
-import com.triptune.global.redis.enums.RedisKeyType;
 import com.triptune.global.s3.S3ObjectManager;
 import com.triptune.global.s3.S3Service;
 import com.triptune.global.security.CookieType;
@@ -40,7 +39,6 @@ import com.triptune.profile.repository.ProfileImageRepository;
 import com.triptune.chat.entity.ChatMessage;
 import com.triptune.route.entity.TravelRoute;
 import com.triptune.schedule.entity.TravelSchedule;
-import com.triptune.attendee.enums.AttendeePermission;
 import com.triptune.chat.fixture.ChatMessageFixture;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.route.fixture.TravelRouteFixture;
@@ -110,7 +108,7 @@ public class MemberIntegrationTest {
     @Autowired private TravelRouteRepository travelRouteRepository;
     @Autowired private ChatMessageRepository chatMessageRepository;
     @Autowired private SocialMemberRepository socialMemberRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private S3ObjectManager s3ObjectManager;
     @Autowired private EntityManager em;
 
@@ -136,7 +134,7 @@ public class MemberIntegrationTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District district = districtRepository.save(DistrictFixture.createDistrict(city, "강남"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
 
         profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("memberImage"));
 
@@ -145,7 +143,7 @@ public class MemberIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "가장소"
                 )
         );
@@ -157,7 +155,7 @@ public class MemberIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "나장소"
                 )
         );
@@ -169,7 +167,7 @@ public class MemberIntegrationTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "다장소"
                 )
         );

@@ -34,7 +34,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.awt.print.Book;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -52,7 +51,7 @@ class BookmarkRepositoryTest {
     @Autowired private CountryRepository countryRepository;
     @Autowired private CityRepository cityRepository;
     @Autowired private DistrictRepository districtRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
     @Autowired private TravelImageRepository travelImageRepository;
     @Autowired private EntityManager em;
@@ -71,7 +70,7 @@ class BookmarkRepositoryTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District district = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
 
         ProfileImage profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("memberImage"));
         member = memberRepository.save(MemberFixture.createNativeTypeMember("member@email.com", profileImage));
@@ -80,7 +79,7 @@ class BookmarkRepositoryTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지1"
                 )
         );
@@ -92,7 +91,7 @@ class BookmarkRepositoryTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지2"
                 )
         );
@@ -103,7 +102,7 @@ class BookmarkRepositoryTest {
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지3"
                 )
         );

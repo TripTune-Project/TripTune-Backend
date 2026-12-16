@@ -90,14 +90,14 @@ public class TravelRouteServiceTest {
         Country country = CountryFixture.createCountry();
         City city = CityFixture.createSeoul(country);
         District district = DistrictFixture.createDistrict(city, "중구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
 
         place1WithThumb = TravelPlaceFixture.createTravelPlaceWithId(
                 1L,
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지1"
         );
         place1Thumb = TravelImageFixture.createTravelImage(place1WithThumb, "test1", true);
@@ -108,7 +108,7 @@ public class TravelRouteServiceTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지2"
         );
         place2Thumb = TravelImageFixture.createTravelImage(place2WithThumb, "test2", true);
@@ -119,7 +119,7 @@ public class TravelRouteServiceTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지3"
         );
 

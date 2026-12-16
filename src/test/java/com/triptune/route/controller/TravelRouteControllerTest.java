@@ -1,7 +1,7 @@
 package com.triptune.route.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
@@ -87,7 +87,7 @@ public class TravelRouteControllerTest {
         Country country = CountryFixture.createCountry();
         City city = CityFixture.createSeoul(country);
         District district = DistrictFixture.createDistrict(city, "강남구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ATTRACTIONS);
 
         member1 = MemberFixture.createNativeTypeMemberWithId(
                 1L,
@@ -105,7 +105,7 @@ public class TravelRouteControllerTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지1"
         );
         TravelImage place1Thumb = TravelImageFixture.createTravelImage(place1WithThumb, "test1", true);
@@ -116,7 +116,7 @@ public class TravelRouteControllerTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지2"
         );
         TravelImage place2Thumb = TravelImageFixture.createTravelImage(place2WithThumb, "test2", true);
@@ -127,7 +127,7 @@ public class TravelRouteControllerTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지3"
         );
 

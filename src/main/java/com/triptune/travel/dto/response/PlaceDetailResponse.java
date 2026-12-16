@@ -58,7 +58,7 @@ public class PlaceDetailResponse {
     public static PlaceDetailResponse of(TravelPlace travelPlace, List<TravelImageResponse> imageList, boolean bookmarkStatus){
         return PlaceDetailResponse.builder()
                 .placeId(travelPlace.getPlaceId())
-                .placeType(travelPlace.getApiContentType().getContentTypeName())
+                .placeType(travelPlace.getContentType().getContentTypeName())
                 .country(travelPlace.getCountry().getCountryName())
                 .city(travelPlace.getCity().getCityName())
                 .district(travelPlace.getDistrict().getDistrictName())

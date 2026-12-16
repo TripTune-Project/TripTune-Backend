@@ -1,12 +1,12 @@
 package com.triptune.schedule;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
 import com.triptune.common.fixture.*;
-import com.triptune.common.repository.ApiContentTypeRepository;
+import com.triptune.common.repository.ContentTypeRepository;
 import com.triptune.common.repository.CityRepository;
 import com.triptune.common.repository.CountryRepository;
 import com.triptune.common.repository.DistrictRepository;
@@ -84,7 +84,7 @@ public class TravelScheduleIntegrationTest {
     @Autowired private TravelRouteRepository travelRouteRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
     @Autowired private ChatMessageRepository chatMessageRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private EntityManager em;
 
 
@@ -116,14 +116,14 @@ public class TravelScheduleIntegrationTest {
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District gangnam = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
         District jungGu = districtRepository.save(DistrictFixture.createDistrict(city, "중구"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ATTRACTIONS));
 
         place1WithThumb = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithLocation(
                         country,
                         city,
                         gangnam,
-                        apiContentType,
+                        contentType,
                         "여행지1",
                         37.49850,
                         127.02820
@@ -138,7 +138,7 @@ public class TravelScheduleIntegrationTest {
                         country,
                         city,
                         jungGu,
-                        apiContentType,
+                        contentType,
                         "여행지2",
                         37.56420,
                         126.99800
@@ -153,7 +153,7 @@ public class TravelScheduleIntegrationTest {
                         country,
                         city,
                         gangnam,
-                        apiContentType,
+                        contentType,
                         "여행지3",
                         37.49790,
                         127.02760

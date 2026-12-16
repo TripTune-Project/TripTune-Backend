@@ -1,7 +1,6 @@
 package com.triptune.travel.entity;
 
 import com.triptune.common.entity.*;
-import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -9,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Entity
 @Getter
@@ -35,7 +33,7 @@ public class TravelPlace extends BaseTimeEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "content_type_id")
-    private ApiContentType apiContentType;
+    private ContentType contentType;
 
     @Column(name = "place_name")
     private String placeName;
@@ -76,11 +74,11 @@ public class TravelPlace extends BaseTimeEntity {
     @OneToMany(mappedBy = "travelPlace", fetch = FetchType.LAZY)
     private List<TravelImage> travelImages = new ArrayList<>();
 
-    private TravelPlace(Country country, City city, District district, ApiContentType apiContentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
+    private TravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
         this.country = country;
         this.city = city;
         this.district = district;
-        this.apiContentType = apiContentType;
+        this.contentType = contentType;
         this.placeName = placeName;
         this.address = address;
         this.detailAddress = detailAddress;
@@ -96,12 +94,12 @@ public class TravelPlace extends BaseTimeEntity {
     }
 
 
-    public static TravelPlace createTravelPlace(Country country, City city, District district, ApiContentType apiContentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
+    public static TravelPlace createTravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
         return new TravelPlace(
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 placeName,
                 address,
                 detailAddress,

@@ -19,8 +19,8 @@ public enum ThemeType {
     FOOD("food", "음식점", 39);
 
     private final String value;
-    private final String apiContentTypeName;
-    private final Integer apiContentTypeId;
+    private final String contentTypeName;
+    private final Integer apiContentTypeCode;
 
     public static ThemeType from(String themeType){
         return Arrays.stream(ThemeType.values())

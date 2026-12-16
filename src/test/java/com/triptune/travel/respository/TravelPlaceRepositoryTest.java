@@ -41,14 +41,14 @@ public class TravelPlaceRepositoryTest {
     @Autowired private CountryRepository countryRepository;
     @Autowired private DistrictRepository districtRepository;
     @Autowired private TravelImageRepository travelImageRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
 
     private Country country;
     private City city;
     private District gangnam;
     private District junggu;
-    private ApiContentType attractionContentType;
-    private ApiContentType sportsContentType;
+    private ContentType attractionContentType;
+    private ContentType sportsContentType;
 
 
     @BeforeEach
@@ -57,8 +57,8 @@ public class TravelPlaceRepositoryTest {
         city = cityRepository.save(CityFixture.createSeoul(country));
         gangnam = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
         junggu = districtRepository.save(DistrictFixture.createDistrict(city, "중구"));
-        attractionContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
-        sportsContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.SPORTS));
+        attractionContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
+        sportsContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.SPORTS));
     }
 
 
@@ -595,7 +595,7 @@ public class TravelPlaceRepositoryTest {
 
         City busan = cityRepository.save(CityFixture.createBusan(country));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
-        ApiContentType cultureContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.CULTURE));
+        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.CULTURE));
         TravelPlace busanPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
@@ -665,7 +665,7 @@ public class TravelPlaceRepositoryTest {
 
         City jeolla1 = cityRepository.save(CityFixture.createCity(country, "전북특별자치도"));
         District jeolla1District = districtRepository.save(DistrictFixture.createDistrict(jeolla1, "고창군"));
-        ApiContentType cultureContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.CULTURE));
+        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.CULTURE));
         TravelPlace jeollaPlace1 = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,

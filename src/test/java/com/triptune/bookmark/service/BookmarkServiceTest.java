@@ -50,7 +50,7 @@ public class BookmarkServiceTest  {
         Country country = CountryFixture.createCountry();
         City city = CityFixture.createSeoul(country);
         District district = DistrictFixture.createDistrict(city, "강남구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
 
         ProfileImage profileImage = ProfileImageFixture.createProfileImage("memberImage");
         member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
@@ -58,14 +58,14 @@ public class BookmarkServiceTest  {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지1"
         );
         place2 = TravelPlaceFixture.createTravelPlace(
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지2"
         );
 

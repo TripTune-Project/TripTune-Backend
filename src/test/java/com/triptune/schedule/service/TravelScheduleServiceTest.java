@@ -20,7 +20,6 @@ import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
 import com.triptune.chat.entity.ChatMessage;
 import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.schedule.entity.TravelSchedule;
-import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
 import com.triptune.chat.repository.ChatMessageRepository;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
@@ -38,7 +37,6 @@ import com.triptune.global.exception.DataNotFoundException;
 import com.triptune.global.response.page.SchedulePageResponse;
 import com.triptune.global.util.PageUtils;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
-import org.apache.http.auth.AUTH;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,7 +97,7 @@ public class TravelScheduleServiceTest {
         Country country = CountryFixture.createCountry();
         City city = CityFixture.createSeoul(country);
         District district = DistrictFixture.createDistrict(city, "중구");
-        ApiContentType apiContentType = ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS);
+        ContentType contentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
 
         curMemberProfileImage = ProfileImageFixture.createProfileImage("member1Image");
         curMember = MemberFixture.createNativeTypeMemberWithId(1L, "curMember@email.com", curMemberProfileImage);
@@ -113,7 +111,7 @@ public class TravelScheduleServiceTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지1"
         );
         place1Thumb = TravelImageFixture.createTravelImage(place1WithThumb, "test1", true);
@@ -124,7 +122,7 @@ public class TravelScheduleServiceTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지3"
         );
         TravelImageFixture.createTravelImage(place2WithThumb, "test1", true);
@@ -134,7 +132,7 @@ public class TravelScheduleServiceTest {
                 country,
                 city,
                 district,
-                apiContentType,
+                contentType,
                 "여행지2"
         );
     }

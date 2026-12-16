@@ -4,15 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.triptune.bookmark.dto.request.BookmarkCreateRequest;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.repository.BookmarkRepository;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
-import com.triptune.common.fixture.ApiContentTypeFixture;
+import com.triptune.common.fixture.ContentTypeFixture;
 import com.triptune.common.fixture.CityFixture;
 import com.triptune.common.fixture.CountryFixture;
 import com.triptune.common.fixture.DistrictFixture;
-import com.triptune.common.repository.ApiContentTypeRepository;
+import com.triptune.common.repository.ContentTypeRepository;
 import com.triptune.common.repository.CityRepository;
 import com.triptune.common.repository.CountryRepository;
 import com.triptune.common.repository.DistrictRepository;
@@ -61,7 +61,7 @@ class BookmarkIntegrationTest {
     @Autowired private CountryRepository countryRepository;
     @Autowired private CityRepository cityRepository;
     @Autowired private DistrictRepository districtRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
     @Autowired private EntityManager em;
 
@@ -73,13 +73,13 @@ class BookmarkIntegrationTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District district = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
-        ApiContentType apiContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
+        ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
         place = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
                         country,
                         city,
                         district,
-                        apiContentType,
+                        contentType,
                         "여행지"
                 )
         );

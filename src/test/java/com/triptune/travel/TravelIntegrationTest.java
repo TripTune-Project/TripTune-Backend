@@ -3,12 +3,12 @@ package com.triptune.travel;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.repository.BookmarkRepository;
-import com.triptune.common.entity.ApiContentType;
+import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
 import com.triptune.common.entity.District;
 import com.triptune.common.fixture.*;
-import com.triptune.common.repository.ApiContentTypeRepository;
+import com.triptune.common.repository.ContentTypeRepository;
 import com.triptune.common.repository.CityRepository;
 import com.triptune.common.repository.CountryRepository;
 import com.triptune.common.repository.DistrictRepository;
@@ -34,8 +34,6 @@ import com.triptune.travel.repository.TravelPlaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,7 +42,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -65,7 +62,7 @@ public class TravelIntegrationTest {
     @Autowired private CityRepository cityRepository;
     @Autowired private DistrictRepository districtRepository;
     @Autowired private TravelImageRepository travelImageRepository;
-    @Autowired private ApiContentTypeRepository apiContentTypeRepository;
+    @Autowired private ContentTypeRepository contentTypeRepository;
     @Autowired private BookmarkRepository bookmarkRepository;
     @Autowired private MemberRepository memberRepository;
     @Autowired private ProfileImageRepository profileImageRepository;
@@ -75,8 +72,8 @@ public class TravelIntegrationTest {
     private City city;
     private District gangnam;
     private District seongdong;
-    private ApiContentType attractionContentType;
-    private ApiContentType lodgingContentType;
+    private ContentType attractionContentType;
+    private ContentType lodgingContentType;
 
     private Member member;
 
@@ -88,8 +85,8 @@ public class TravelIntegrationTest {
         gangnam = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
         seongdong = districtRepository.save(DistrictFixture.createDistrict(city, "성동구"));
 
-        attractionContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.ATTRACTIONS));
-        lodgingContentType = apiContentTypeRepository.save(ApiContentTypeFixture.createApiContentType(ThemeType.LODGING));
+        attractionContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
+        lodgingContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.LODGING));
 
         ProfileImage profileImage = profileImageRepository.save(ProfileImageFixture.createProfileImage("member1Image"));
         member = memberRepository.save(MemberFixture.createNativeTypeMember("member@email.com", profileImage));
