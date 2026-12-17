@@ -3,6 +3,7 @@ package com.triptune.travel.repository;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.jpa.JPAExpressions;
@@ -313,60 +314,41 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     private OrderSpecifier<?>[] accuracyOrder(String keyword){
-        String orderCaseString = accuracyQuery();
-
         return new OrderSpecifier[]{
-                Expressions.numberTemplate(
-                        Integer.class,
-                        orderCaseString,
-                        travelPlace.placeName,
-                        keyword,
-                        keyword + "%",
-                        "%" + keyword,
-                        "%" + keyword + "%"
-                ).asc(),
-                Expressions.numberTemplate(
-                        Integer.class,
-                        orderCaseString,
-                        travelPlace.country.countryName,
-                        keyword,
-                        keyword + "%",
-                        "%" + keyword,
-                        "%" + keyword + "%"
-                ).asc(),
-                Expressions.numberTemplate(
-                        Integer.class,
-                        orderCaseString,
-                        travelPlace.city.cityName,
-                        keyword,
-                        keyword + "%",
-                        "%" + keyword,
-                        "%" + keyword + "%"
-                ).asc(),
-                Expressions.numberTemplate(
-                        Integer.class,
-                        orderCaseString,
-                        travelPlace.district.districtName,
-                        keyword,
-                        keyword + "%",
-                        "%" + keyword,
-                        "%" + keyword + "%"
-                ).asc(),
+                new CaseBuilder()
+                        .when(travelPlace.placeName.eq(keyword)).then(0)
+                        .when(travelPlace.placeName.startsWith(keyword)).then(1)
+                        .when(travelPlace.placeName.endsWith(keyword)).then(2)
+                        .when(travelPlace.placeName.contains(keyword)).then(3)
+                        .otherwise(4)
+                        .asc(),
+                new CaseBuilder()
+                        .when(travelPlace.country.countryName.eq(keyword)).then(0)
+                        .when(travelPlace.country.countryName.startsWith(keyword)).then(1)
+                        .when(travelPlace.country.countryName.endsWith(keyword)).then(2)
+                        .when(travelPlace.country.countryName.contains(keyword)).then(3)
+                        .otherwise(4)
+                        .asc(),
+                new CaseBuilder()
+                        .when(travelPlace.city.cityName.eq(keyword)).then(0)
+                        .when(travelPlace.city.cityName.startsWith(keyword)).then(1)
+                        .when(travelPlace.city.cityName.endsWith(keyword)).then(2)
+                        .when(travelPlace.city.cityName.contains(keyword)).then(3)
+                        .otherwise(4)
+                        .asc(),
+                new CaseBuilder()
+                        .when(travelPlace.district.districtName.eq(keyword)).then(0)
+                        .when(travelPlace.district.districtName.startsWith(keyword)).then(1)
+                        .when(travelPlace.district.districtName.endsWith(keyword)).then(2)
+                        .when(travelPlace.district.districtName.contains(keyword)).then(3)
+                        .otherwise(4)
+                        .asc(),
                 travelPlace.placeId.desc()
         };
+
     }
 
 
-
-    private String accuracyQuery(){
-        return "CASE " +
-                "WHEN {0} = {1} THEN 0 " +
-                "WHEN {0} LIKE {2} THEN 1 " +
-                "WHEN {0} LIKE {3} THEN 2 " +
-                "WHEN {0} LIKE {4} THEN 3 " +
-                "ELSE 4 " +
-                "END";
-    }
 
 
 }
