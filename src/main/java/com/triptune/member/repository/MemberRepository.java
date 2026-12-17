@@ -16,17 +16,17 @@ public interface MemberRepository extends JpaRepository<Member, Long>, MemberRep
     Optional<Member> findByNickname(@Param("nickname") String nickname);
 
     @Query("""
-        select m
-        from Member m 
-        left join fetch m.socialMembers 
-        join fetch m.profileImage
-        where m.id = :memberId
+        SELECT m
+        FROM Member m 
+        LEFT JOIN FETCH m.socialMembers 
+        JOIN FETCH m.profileImage
+        WHERE m.id = :memberId
     """)
     Optional<Member> findByIdWithSocialMembersAndProfileImage(@Param("memberId") Long memberId);
 
-    @Query("select m.memberId from Member m where m.email = :email")
+    @Query("SELECT m.memberId FROM Member m WHERE m.email = :email")
     Optional<Long> findMemberIdByEmail(@Param("email") String email);
 
-    @Query("select m from Member m join fetch m.profileImage where m.id = :memberId")
+    @Query("SELECT m FROM Member m JOIN FETCH m.profileImage WHERE m.id = :memberId")
     Optional<Member> findByIdWithProfileImage(@Param("memberId") Long memberId);
 }

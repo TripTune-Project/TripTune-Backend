@@ -14,11 +14,14 @@ import com.triptune.travel.service.TravelPlaceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+@Validated
 @RestController
 @RequestMapping("/api/schedules")
 @RequiredArgsConstructor
@@ -56,7 +59,7 @@ public class TravelScheduleController {
     @Operation(summary = "일정 검색", description = "작성한 전체 일정 중 검색합니다.")
     public ApiResponse<SchedulePageResponse<ScheduleInfoResponse>> searchSchedules(@AuthenticationPrincipal(expression = "memberId") Long memberId,
                                                                                    @RequestParam(name = "page") int page,
-                                                                                   @RequestParam(name = "keyword") String keyword,
+                                                                                   @RequestParam(name = "keyword") @NotBlank(message = "검색어는 필수 입력 값입니다.") String keyword,
                                                                                    @RequestParam(name = "type") String type){
         ScheduleSearchType searchType = ScheduleSearchType.from(type);
 
@@ -122,7 +125,7 @@ public class TravelScheduleController {
     @Operation(summary = "여행지 검색", description = "일정 상세보기 여행지 탭에서 여행지를 검색합니다.")
     public ApiResponse<PageResponse<PlaceResponse>> searchTravelPlaces(@PathVariable(name = "scheduleId") Long scheduleId,
                                                                        @RequestParam(name = "page") int page,
-                                                                       @RequestParam(name = "keyword") String keyword){
+                                                                       @RequestParam(name = "keyword") @NotBlank(message = "검색어는 필수 입력 값입니다.") String keyword){
 
         Page<PlaceResponse> response = travelPlaceService.searchTravelPlaces(page, keyword);
         return ApiResponse.pageResponse(response);

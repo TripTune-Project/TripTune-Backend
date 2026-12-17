@@ -16,19 +16,19 @@ import java.util.Optional;
 @Repository
 public interface TravelScheduleRepository extends JpaRepository<TravelSchedule, Long>, TravelScheduleRepositoryCustom {
 
-    @Query("select s.routeVersion from TravelSchedule s where s.scheduleId = :scheduleId")
+    @Query("SELECT s.routeVersion FROM TravelSchedule s WHERE s.scheduleId = :scheduleId")
     Optional<Integer> findRouteVersionById(@Param("scheduleId") Long scheduleId);
 
     @Modifying
     @Query("""
-        update TravelSchedule s
-        set s.scheduleName = :scheduleName,
+        UPDATE TravelSchedule s
+        SET s.scheduleName = :scheduleName,
             s.startDate = :startDate,
             s.endDate = :endDate,
             s.scheduleVersion = :scheduleVersion + 1,
             s.updatedAt = now()
-        where s.scheduleId = :scheduleId
-            and s.scheduleVersion = :scheduleVersion
+        WHERE s.scheduleId = :scheduleId
+            AND s.scheduleVersion = :scheduleVersion
     """)
     int updateSchedule(@Param("scheduleId") Long scheduleId,
                         @Param("scheduleName") String scheduleName,
@@ -39,11 +39,11 @@ public interface TravelScheduleRepository extends JpaRepository<TravelSchedule, 
 
     @Modifying
     @Query("""
-        update TravelSchedule s
-        set s.routeVersion = :routeVersion + 1,
+        UPDATE TravelSchedule s
+        SET s.routeVersion = :routeVersion + 1,
             s.updatedAt = now()
-        where s.scheduleId = :scheduleId
-            and s.routeVersion = :routeVersion
+        WHERE s.scheduleId = :scheduleId
+            AND s.routeVersion = :routeVersion
     """)
     int increaseRouteVersion(@Param("scheduleId") Long scheduleId, @Param("routeVersion") int routeVersion);
 

@@ -8,6 +8,8 @@ import com.triptune.global.security.jwt.exception.CustomJwtUnAuthorizedException
 import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -85,6 +87,22 @@ public class GlobalExceptionHandler {
         return ErrorResponse.of(HttpStatus.BAD_REQUEST, message);
     }
 
+
+
+    /**
+     * jakarta.validation.@NotBlank
+     * - 상태 코드가 항상 400 BAD_REQUEST 로 고정
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleConstraintViolationException(ConstraintViolationException ex, HttpServletRequest request){
+        log.warn("[ConstraintViolationException] {} {} - {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        String message = ex.getConstraintViolations().stream()
+                .map(ConstraintViolation::getMessage)
+                .collect(Collectors.joining(", "));
+
+        return ErrorResponse.of(HttpStatus.BAD_REQUEST, message);
+    }
 
     /**
      * 404 Error 처리
