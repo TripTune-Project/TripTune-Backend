@@ -316,37 +316,41 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         String orderCaseString = accuracyQuery();
 
         return new OrderSpecifier[]{
-                Expressions.stringTemplate(
+                Expressions.numberTemplate(
+                        Integer.class,
                         orderCaseString,
                         travelPlace.placeName,
                         keyword,
                         keyword + "%",
-                        "%" + keyword + "%",
-                        "%" + keyword
+                        "%" + keyword,
+                        "%" + keyword + "%"
                 ).asc(),
-                Expressions.stringTemplate(
+                Expressions.numberTemplate(
+                        Integer.class,
                         orderCaseString,
                         travelPlace.country.countryName,
                         keyword,
                         keyword + "%",
-                        "%" + keyword + "%",
-                        "%" + keyword
+                        "%" + keyword,
+                        "%" + keyword + "%"
                 ).asc(),
-                Expressions.stringTemplate(
+                Expressions.numberTemplate(
+                        Integer.class,
                         orderCaseString,
                         travelPlace.city.cityName,
                         keyword,
                         keyword + "%",
-                        "%" + keyword + "%",
-                        "%" + keyword
+                        "%" + keyword,
+                        "%" + keyword + "%"
                 ).asc(),
-                Expressions.stringTemplate(
+                Expressions.numberTemplate(
+                        Integer.class,
                         orderCaseString,
                         travelPlace.district.districtName,
                         keyword,
                         keyword + "%",
-                        "%" + keyword + "%",
-                        "%" + keyword
+                        "%" + keyword,
+                        "%" + keyword + "%"
                 ).asc(),
                 travelPlace.placeId.desc()
         };
@@ -359,7 +363,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 "WHEN {0} = {1} THEN 0 " +
                 "WHEN {0} LIKE {2} THEN 1 " +
                 "WHEN {0} LIKE {3} THEN 2 " +
-                "WHEN {0} LIKE {3} THEN 3 " +
+                "WHEN {0} LIKE {4} THEN 3 " +
                 "ELSE 4 " +
                 "END";
     }
