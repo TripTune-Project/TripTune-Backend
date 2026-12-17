@@ -3,6 +3,7 @@ package com.triptune.schedule.repository;
 import com.querydsl.core.types.ConstructorExpression;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
@@ -196,27 +197,16 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
 
     private OrderSpecifier<Integer> accuracyOrder(String keyword){
-        return Expressions.numberTemplate(
-                Integer.class,
-                accuracyQuery(),
-                travelSchedule.scheduleName,
-                keyword,
-                keyword + "%",
-                "%" + keyword,
-                "%" + keyword + "%"
-        ).asc();
+        return new CaseBuilder()
+                .when(travelSchedule.scheduleName.eq(keyword)).then(0)
+                .when(travelSchedule.scheduleName.startsWith(keyword)).then(1)
+                .when(travelSchedule.scheduleName.endsWith(keyword)).then(2)
+                .when(travelSchedule.scheduleName.contains(keyword)).then(3)
+                .otherwise(4)
+                .asc();
+
     }
 
-
-    private String accuracyQuery(){
-        return "CASE " +
-                "WHEN {0} = {1} THEN 0 " +
-                "WHEN {0} LIKE {2} THEN 1 " +
-                "WHEN {0} LIKE {3} THEN 2 " +
-                "WHEN {0} LIKE {4} THEN 3 " +
-                "ELSE 4 " +
-                "END";
-    }
 
 
     private Integer countSearchSharedTravelSchedules(String keyword, Long memberId) {
