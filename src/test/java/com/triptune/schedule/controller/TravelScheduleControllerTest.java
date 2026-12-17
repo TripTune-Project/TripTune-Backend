@@ -413,6 +413,24 @@ public class TravelScheduleControllerTest {
                 .andExpect(jsonPath("$.data.content").isEmpty());
     }
 
+
+    @Test
+    @DisplayName("전체 일정 검색 시 검색어 공백으로 400 반환")
+    void searchTravelSchedules_blankKeyword() throws Exception {
+        // given
+        SecurityTestUtils.mockAuthentication(member1);
+
+        // when, then
+        mockMvc.perform(get("/api/schedules/search")
+                        .param("page", "1")
+                        .param("type", ScheduleSearchType.ALL.getValue())
+                        .param("keyword", "   "))
+                .andDo(print())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("검색어는 필수 입력 값입니다."));
+    }
+
     @Test
     @DisplayName("공유된 일정 검색")
     void searchSharedTravelSchedules() throws Exception {
@@ -480,8 +498,27 @@ public class TravelScheduleControllerTest {
                 .andExpect(jsonPath("$.data.content").isEmpty());
     }
 
+
     @Test
-    @DisplayName("전체, 공유된 일정 검색 시 검색 타입이 없어 예외 발생")
+    @DisplayName("공유된 일정 검색 시 검색어 공백으로 400 반환")
+    void searchSharedTravelSchedules_blankKeyword() throws Exception {
+        // given
+        SecurityTestUtils.mockAuthentication(member1);
+
+        // when, then
+        mockMvc.perform(get("/api/schedules/search")
+                        .param("page", "1")
+                        .param("type", ScheduleSearchType.SHARE.getValue())
+                        .param("keyword", ""))
+                .andDo(print())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("검색어는 필수 입력 값입니다."));
+    }
+
+
+    @Test
+    @DisplayName("전체, 공유된 일정 검색 시 검색 타입이 없어 400 반환")
     void searchTravelSchedules_illegalSearchType() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -526,7 +563,7 @@ public class TravelScheduleControllerTest {
     }
 
     @ParameterizedTest
-    @DisplayName("일정 생성 시 일정명 빈 값으로 예외 발생")
+    @DisplayName("일정 생성 시 일정명 빈 값으로 400 반환")
     @ValueSource(strings = {"", " "})
     void createTravelSchedule_invalidNotBlankScheduleName(String input) throws Exception {
         // given
@@ -549,7 +586,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 생성 시 일정명 null 값이 들어와 예외 발생")
+    @DisplayName("일정 생성 시 일정명 null 값이 들어와 400 반환")
     void createTravelSchedule_invalidNullScheduleName() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -571,7 +608,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 생성 시 일정 시작일 null 값이 들어와 예외 발생")
+    @DisplayName("일정 생성 시 일정 시작일 null 값이 들어와 400 반환")
     void createTravelSchedule_invalidNullStartDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -593,7 +630,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 생성 시 일정 종료일 null 값이 들어와 예외 발생")
+    @DisplayName("일정 생성 시 일정 종료일 null 값이 들어와 400 반환")
     void createTravelSchedule_invalidNullEndDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -616,7 +653,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 생성 시 일정 생성일이 종료일 이후 날짜로 예외 발생")
+    @DisplayName("일정 생성 시 일정 생성일이 종료일 이후 날짜로 400 반환")
     void createTravelSchedule_invalidStartDateAfterEndDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -749,7 +786,7 @@ public class TravelScheduleControllerTest {
     }
 
     @ParameterizedTest
-    @DisplayName("일정 수정 시 일정명 빈 값으로 예외 발생")
+    @DisplayName("일정 수정 시 일정명 빈 값으로 400 반환")
     @ValueSource(strings = {"", " "})
     void updateTravelSchedule_invalidNotBlankScheduleName(String input) throws Exception {
         // given
@@ -773,7 +810,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 수정 시 일정명 null 값이 들어와 예외 발생")
+    @DisplayName("일정 수정 시 일정명 null 값이 들어와 400 반환")
     void updateTravelSchedule_invalidNullScheduleName() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -796,7 +833,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 수정 시 일정 시작일 null 값이 들어와 예외 발생")
+    @DisplayName("일정 수정 시 일정 시작일 null 값이 들어와 400 반환")
     void updateTravelSchedule_invalidNullStartDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -820,7 +857,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 일정 종료일 null 값이 들어와 예외 발생")
+    @DisplayName("일정 수정 시 일정 종료일 null 값이 들어와 400 반환")
     void updateTravelSchedule_invalidNullEndDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -843,7 +880,7 @@ public class TravelScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("일정 수정 시 일정 생성일이 종료일 이후 날짜로 예외 발생")
+    @DisplayName("일정 수정 시 일정 생성일이 종료일 이후 날짜로 400 반환")
     void updateTravelSchedule_invalidStartDateAfterEndDate() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -867,7 +904,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 버전에 null 값이 들어와 예외 발생")
+    @DisplayName("일정 수정 시 버전에 null 값이 들어와 400 반환")
     void updateTravelSchedule_invalidNullScheduleVersion() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -891,7 +928,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 버전에 0 미만의 값이 들어와 예외 발생")
+    @DisplayName("일정 수정 시 버전에 0 미만의 값이 들어와 400 반환")
     void updateTravelSchedule_invalidMinScheduleVersion() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -915,7 +952,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 수정 권한이 없어 예외 발생")
+    @DisplayName("일정 수정 시 수정 권한이 없어 403 반환")
     void updateTravelSchedule_forbiddenEdit() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member2);
@@ -948,7 +985,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 버전 정보 충돌로 예외 발생")
+    @DisplayName("일정 수정 시 버전 정보 충돌로 409 반환")
     void updateTravelSchedule_conflictScheduleVersion() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member1);
@@ -1004,7 +1041,7 @@ public class TravelScheduleControllerTest {
 
 
     @Test
-    @DisplayName("일정 삭제 시 삭제 권한이 없는 회원 요청으로 예외 발생")
+    @DisplayName("일정 삭제 시 삭제 권한이 없는 회원 요청으로 403 반환")
     void deleteTravelSchedule_forbiddenSchedule() throws Exception {
         // given
         SecurityTestUtils.mockAuthentication(member2);

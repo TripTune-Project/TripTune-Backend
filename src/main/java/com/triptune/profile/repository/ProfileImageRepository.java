@@ -10,10 +10,10 @@ import java.util.Optional;
 
 @Repository
 public interface ProfileImageRepository extends JpaRepository<ProfileImage, Long> {
-    @Query("select m.profileImage from Member m where m.memberId = :memberId")
+    @Query("SELECT m.profileImage FROM Member m WHERE m.memberId = :memberId")
     Optional<ProfileImage> findByMemberId(@Param("memberId") Long memberId);
 
-    @Query("select m.profileImage.s3ObjectKey from Member m where m.memberId = :memberId")
+    @Query("SELECT m.profileImage.s3ObjectKey FROM Member m WHERE m.memberId = :memberId")
     String findS3ObjectKeyByMemberId(@Param("memberId") Long memberId);
 }
 
