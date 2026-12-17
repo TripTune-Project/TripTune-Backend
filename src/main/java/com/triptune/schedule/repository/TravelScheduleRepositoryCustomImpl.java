@@ -195,14 +195,15 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     }
 
 
-    private OrderSpecifier<String> accuracyOrder(String keyword){
-        return Expressions.stringTemplate(
+    private OrderSpecifier<Integer> accuracyOrder(String keyword){
+        return Expressions.numberTemplate(
+                Integer.class,
                 accuracyQuery(),
                 travelSchedule.scheduleName,
                 keyword,
                 keyword + "%",
-                "%" + keyword + "%",
-                "%" + keyword
+                "%" + keyword,
+                "%" + keyword + "%"
         ).asc();
     }
 
