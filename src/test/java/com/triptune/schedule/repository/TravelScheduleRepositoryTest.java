@@ -263,7 +263,7 @@ public class TravelScheduleRepositoryTest {
         travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member1));
 
         // when
-        Integer response = travelScheduleRepository.countTravelSchedules(member1.getMemberId());
+        Long response = travelScheduleRepository.countTravelSchedules(member1.getMemberId());
 
         // then
         assertThat(response).isEqualTo(3);
@@ -273,7 +273,7 @@ public class TravelScheduleRepositoryTest {
     @DisplayName("일정 갯수 조회 시 데이터가 없는 경우")
     void countTravelSchedules_emptyResult(){
         // given, when
-        Integer response = travelScheduleRepository.countTravelSchedules(member1.getMemberId());
+        Long response = travelScheduleRepository.countTravelSchedules(member1.getMemberId());
 
         // then
         assertThat(response).isEqualTo(0);
@@ -299,7 +299,7 @@ public class TravelScheduleRepositoryTest {
 
 
         // when
-        Integer response = travelScheduleRepository.countSharedTravelSchedules(member1.getMemberId());
+        Long response = travelScheduleRepository.countSharedTravelSchedules(member1.getMemberId());
 
         // then
         assertThat(response).isEqualTo(2);
@@ -309,7 +309,7 @@ public class TravelScheduleRepositoryTest {
     @DisplayName("공유된 일정 갯수 조회 시 데이터가 없는 경우")
     void countSharedTravelSchedules_emptyResult(){
         // given, when
-        Integer response = travelScheduleRepository.countSharedTravelSchedules(member1.getMemberId());
+        Long response = travelScheduleRepository.countSharedTravelSchedules(member1.getMemberId());
 
         // then
         assertThat(response).isEqualTo(0);

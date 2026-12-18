@@ -49,7 +49,7 @@ public class SchedulePageResponse<T> {
         );
     }
 
-    public static <T> SchedulePageResponse<T> ofSharedSchedules(Page<T> object, int totalElements){
+    public static <T> SchedulePageResponse<T> ofSharedSchedules(Page<T> object, long totalElements){
         return new SchedulePageResponse<>(
                 object.getTotalPages(),
                 object.getNumber(),

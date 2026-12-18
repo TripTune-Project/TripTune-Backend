@@ -9,5 +9,5 @@ import org.springframework.data.domain.Pageable;
 
 public interface BookmarkRepositoryCustom {
     Page<PlaceBookmarkQueryDto> findSortedMemberBookmarks(Long memberId, Pageable pageable, BookmarkSortType sortType);
-    Integer countTotalElements(BooleanExpression expression);
+    Long countTotalElements(BooleanExpression expression);
 }
