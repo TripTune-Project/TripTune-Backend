@@ -1,11 +1,7 @@
 package com.triptune.member.repository;
 
-import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import com.triptune.member.dto.response.MemberProfileResponse;
 import com.triptune.member.entity.Member;
-import com.triptune.member.entity.QMember;
-import com.triptune.profile.entity.QProfileImage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 

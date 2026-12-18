@@ -3,16 +3,16 @@ package com.triptune.schedule.repository;
 import com.querydsl.core.types.ConstructorExpression;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
-import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import com.triptune.global.util.PageUtils;
 import com.triptune.attendee.entity.QTravelAttendee;
-import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.attendee.enums.AttendeePermission;
 import com.triptune.attendee.enums.AttendeeRole;
+import com.triptune.global.util.PageUtils;
+import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -40,11 +40,9 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .select(selectScheduleInfo(authorAttendee))
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
-                .on(travelAttendee.member.memberId.eq(memberId))
-
+                .on(memberIdEq(memberId))
                 .join(travelSchedule.travelAttendees, authorAttendee)
                 .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
-
                 .orderBy(
                         travelSchedule.updatedAt.desc(),
                         travelSchedule.scheduleId.desc()
@@ -62,14 +60,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
     @Override
     public Integer countTravelSchedules(Long memberId) {
-        Long totalElements = jpaQueryFactory
-                .select(travelSchedule.scheduleId.countDistinct())
-                .from(travelSchedule)
-                .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(travelAttendee.member.memberId.eq(memberId))
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
+        return countTotalElements(memberIdEq(memberId));
     }
 
 
@@ -82,13 +73,10 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .select(selectScheduleInfo(authorAttendee))
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
-                .on(travelAttendee.member.memberId.eq(memberId))
-
+                .on(memberIdEq(memberId))
                 .join(travelSchedule.travelAttendees, authorAttendee)
                 .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
-                .where(
-                        travelSchedule.travelAttendees.size().goe(2)
-                )
+                .where(isSharedSchedule())
                 .orderBy(
                         travelSchedule.updatedAt.desc(),
                         travelSchedule.scheduleId.desc()
@@ -106,17 +94,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
     @Override
     public Integer countSharedTravelSchedules(Long memberId) {
-        Long totalElements = jpaQueryFactory
-                .select(travelSchedule.scheduleId.countDistinct())
-                .from(travelSchedule)
-                .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(
-                        travelAttendee.member.memberId.eq(memberId),
-                        travelSchedule.travelAttendees.size().goe(2)
-                )
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
+        return countTotalElements(memberIdEq(memberId), isSharedSchedule());
     }
 
     @Override
@@ -127,12 +105,10 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .select(selectScheduleInfo(authorAttendee))
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
-                .on(travelAttendee.member.memberId.eq(memberId))
-
+                .on(memberIdEq(memberId))
                 .join(travelSchedule.travelAttendees, authorAttendee)
                 .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
-
-                .where(travelSchedule.scheduleName.contains(keyword))
+                .where(scheduleNameContains(keyword))
                 .orderBy(
                         accuracyOrder(keyword),
                         travelSchedule.updatedAt.desc(),
@@ -142,25 +118,9 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countSearchTravelSchedules(keyword, memberId);
+        int totalElements = countTotalElements(memberIdEq(memberId), scheduleNameContains(keyword));
 
         return PageUtils.createPage(content, pageable, totalElements);
-    }
-
-
-    private Integer countSearchTravelSchedules(String keyword, Long memberId) {
-        Long totalElements = jpaQueryFactory
-                .select(travelSchedule.scheduleId.countDistinct())
-                .from(travelSchedule)
-                .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(
-                        travelAttendee.member.memberId.eq(memberId),
-                        travelSchedule.scheduleName.contains(keyword)
-                )
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
-
     }
 
 
@@ -172,70 +132,33 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .select(selectScheduleInfo(authorAttendee))
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
-                .on(travelAttendee.member.memberId.eq(memberId))
-
+                .on(memberIdEq(memberId))
                 .join(travelSchedule.travelAttendees, authorAttendee)
                 .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
-
                 .where(
-                        travelSchedule.travelAttendees.size().goe(2),
-                        travelSchedule.scheduleName.contains(keyword)
-                )
+                        isSharedSchedule(),
+                        scheduleNameContains(keyword))
                 .orderBy(
                         accuracyOrder(keyword),
                         travelSchedule.updatedAt.desc(),
-                        travelSchedule.scheduleId.desc()
-                )
+                        travelSchedule.scheduleId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countSearchSharedTravelSchedules(keyword, memberId);
 
+        int totalElements = countTotalElements(memberIdEq(memberId), isSharedSchedule(), scheduleNameContains(keyword));
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
-
-    private OrderSpecifier<Integer> accuracyOrder(String keyword){
-        return new CaseBuilder()
-                .when(travelSchedule.scheduleName.eq(keyword)).then(0)
-                .when(travelSchedule.scheduleName.startsWith(keyword)).then(1)
-                .when(travelSchedule.scheduleName.endsWith(keyword)).then(2)
-                .when(travelSchedule.scheduleName.contains(keyword)).then(3)
-                .otherwise(4)
-                .asc();
-
-    }
-
-
-
-    private Integer countSearchSharedTravelSchedules(String keyword, Long memberId) {
-        Long totalElements = jpaQueryFactory
-                .select(travelSchedule.scheduleId.countDistinct())
-                .from(travelSchedule)
-                .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(
-                        travelAttendee.member.memberId.eq(memberId),
-                        travelSchedule.travelAttendees.size().goe(2),
-                        travelSchedule.scheduleName.contains(keyword)
-                )
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
-    }
 
     @Override
     public Page<TravelSchedule> findEnableEditTravelSchedules(Pageable pageable, Long memberId) {
         List<TravelSchedule> travelSchedules = jpaQueryFactory
                 .selectFrom(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(
-                        travelAttendee.member.memberId.eq(memberId),
-                        travelAttendee.permission.in(
-                                AttendeePermission.ALL,
-                                AttendeePermission.EDIT
-                        )
-                )
+                .where(memberIdEq(memberId),
+                        canEditPermission())
                 .orderBy(
                         travelSchedule.updatedAt.desc(),
                         travelSchedule.scheduleId.desc()
@@ -244,28 +167,10 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .limit(pageable.getPageSize())
                 .fetch();
 
-
-        Integer totalElements = countEnableEditTravelSchedules(memberId);
-
+        Integer totalElements = countTotalElements(memberIdEq(memberId), canEditPermission());
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
-    private Integer countEnableEditTravelSchedules(Long memberId) {
-        Long totalElements = jpaQueryFactory
-                .select(travelSchedule.scheduleId.countDistinct())
-                .from(travelSchedule)
-                .join(travelSchedule.travelAttendees, travelAttendee)
-                .where(
-                        travelAttendee.member.memberId.eq(memberId),
-                        travelAttendee.permission.in(
-                                AttendeePermission.ALL,
-                                AttendeePermission.EDIT
-                        )
-                )
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
-    }
 
     private ConstructorExpression<ScheduleInfoQueryDto> selectScheduleInfo(QTravelAttendee authorAttendee){
         return Projections.constructor(ScheduleInfoQueryDto.class,
@@ -281,6 +186,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                         authorAttendee.member.profileImage.s3ObjectKey);
     }
 
+
     private JPQLQuery<String> findThumbnailS3ObjectKey(){
         return JPAExpressions
                 .select(travelImage.s3ObjectKey)
@@ -291,6 +197,52 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                         travelRoute.travelSchedule.scheduleId.eq(travelSchedule.scheduleId),
                         travelRoute.routeOrder.eq(1)
                 );
+    }
+
+
+    private OrderSpecifier<Integer> accuracyOrder(String keyword){
+        return new CaseBuilder()
+                .when(travelSchedule.scheduleName.eq(keyword)).then(0)
+                .when(travelSchedule.scheduleName.startsWith(keyword)).then(1)
+                .when(travelSchedule.scheduleName.endsWith(keyword)).then(2)
+                .when(travelSchedule.scheduleName.contains(keyword)).then(3)
+                .otherwise(4)
+                .asc();
+    }
+
+
+    private Integer countTotalElements(BooleanExpression... conditions){
+        Long totalElements = jpaQueryFactory
+                .select(travelSchedule.scheduleId.countDistinct())
+                .from(travelSchedule)
+                .join(travelSchedule.travelAttendees, travelAttendee)
+                .where(conditions)
+                .fetchOne();
+
+        return totalElements == null ? 0 : totalElements.intValue();
+    }
+
+
+    private BooleanExpression memberIdEq(Long memberId){
+        return travelAttendee.member.memberId.eq(memberId);
+    }
+
+
+    private BooleanExpression canEditPermission(){
+        return travelAttendee.permission.in(
+                AttendeePermission.ALL,
+                AttendeePermission.EDIT
+        );
+    }
+
+
+    private BooleanExpression isSharedSchedule(){
+        return travelSchedule.travelAttendees.size().goe(2);
+    }
+
+
+    private BooleanExpression scheduleNameContains(String keyword){
+        return travelSchedule.scheduleName.contains(keyword);
     }
 
 }
