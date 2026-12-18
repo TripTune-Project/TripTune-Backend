@@ -1,11 +1,10 @@
 package com.triptune.travel.repository;
 
+import com.querydsl.core.types.ConstructorExpression;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
-import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.core.types.dsl.CaseBuilder;
-import com.querydsl.core.types.dsl.Expressions;
-import com.querydsl.core.types.dsl.NumberExpression;
+import com.querydsl.core.types.dsl.*;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -26,6 +25,9 @@ import java.util.List;
 
 import static com.querydsl.core.types.dsl.Expressions.constant;
 import static com.querydsl.core.types.dsl.MathExpressions.*;
+import static com.triptune.common.entity.QCity.city;
+import static com.triptune.common.entity.QCountry.country;
+import static com.triptune.common.entity.QDistrict.district;
 import static com.triptune.travel.entity.QTravelImage.travelImage;
 import static com.triptune.travel.entity.QTravelPlace.travelPlace;
 
@@ -38,26 +40,18 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> findNearByTravelPlaces(Pageable pageable, PlaceLocationRequest placeLocationRequest, int radius) {
-        NumberExpression<Double> haversineExpression = getHaversineFormula(placeLocationRequest.getLatitude(), placeLocationRequest.getLongitude());
+    public Page<PlaceDistanceQueryDto> findNearByTravelPlaces(Pageable pageable, PlaceLocationRequest locationRequest, int radius) {
+        NumberExpression<Double> haversineExpression = getHaversineFormula(locationRequest.getLatitude(), locationRequest.getLongitude());
 
-        BooleanExpression loeExpression = haversineExpression.loe(radius);
+        BooleanExpression loeCondition = haversineExpression.loe(radius);
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(Projections.constructor(PlaceDistanceQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.country.countryName,
-                        travelPlace.city.cityName,
-                        travelPlace.district.districtName,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.latitude,
-                        travelPlace.longitude,
-                        travelPlace.placeName,
-                        findThumbnailS3ObjectKey(),
-                        haversineExpression.as("distance")))
+                .select(selectPlaceDistance(haversineExpression))
                 .from(travelPlace)
-                .where(loeExpression)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .where(loeCondition)
                 .orderBy(
                         haversineExpression.asc(),
                         travelPlace.placeId.desc()
@@ -66,7 +60,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(loeExpression);
+        int totalElements = countTotalElements(loeCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -74,37 +68,25 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> searchTravelPlacesWithLocation(Pageable pageable, PlaceSearchRequest placeSearchRequest) {
-        String keyword = placeSearchRequest.getKeyword();
+    public Page<PlaceDistanceQueryDto> searchTravelPlacesWithLocation(Pageable pageable, PlaceSearchRequest searchRequest) {
+        String keyword = searchRequest.getKeyword();
+        BooleanExpression keywordCondition = keywordContains(keyword);
 
-        BooleanExpression booleanExpression = travelPlace.country.countryName.contains(keyword)
-                .or(travelPlace.city.cityName.contains(keyword))
-                .or(travelPlace.district.districtName.contains(keyword))
-                .or(travelPlace.placeName.contains(keyword));
-
-        NumberExpression<Double> haversineExpression = getHaversineFormula(placeSearchRequest.getLatitude(), placeSearchRequest.getLongitude());
+        NumberExpression<Double> haversineExpression = getHaversineFormula(searchRequest.getLatitude(), searchRequest.getLongitude());
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(Projections.constructor(PlaceDistanceQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.country.countryName,
-                        travelPlace.city.cityName,
-                        travelPlace.district.districtName,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.latitude,
-                        travelPlace.longitude,
-                        travelPlace.placeName,
-                        findThumbnailS3ObjectKey(),
-                        haversineExpression.as("distance")))
+                .select(selectPlaceDistance(haversineExpression))
                 .from(travelPlace)
-                .where(booleanExpression)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .where(keywordCondition)
                 .orderBy(accuracyOrder(keyword))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(booleanExpression);
+        int totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -112,72 +94,46 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
     @Override
     public Page<PlaceDistanceQueryDto> searchTravelPlacesWithoutLocation(Pageable pageable, String keyword) {
-        BooleanExpression booleanExpression = travelPlace.country.countryName.contains(keyword)
-                .or(travelPlace.city.cityName.contains(keyword))
-                .or(travelPlace.district.districtName.contains(keyword))
-                .or(travelPlace.placeName.contains(keyword));
-
-
+        BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(Projections.constructor(PlaceDistanceQueryDto.class,
-                                travelPlace.placeId,
-                                travelPlace.country.countryName,
-                                travelPlace.city.cityName,
-                                travelPlace.district.districtName,
-                                travelPlace.address,
-                                travelPlace.detailAddress,
-                                travelPlace.latitude,
-                                travelPlace.longitude,
-                                travelPlace.placeName,
-                                findThumbnailS3ObjectKey(),
-                                Expressions.nullExpression(Double.class)))
+                .select(selectPlaceDistance(Expressions.nullExpression(Double.class)))
                 .from(travelPlace)
-                .where(booleanExpression)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .where(keywordCondition)
                 .orderBy(accuracyOrder(keyword))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(booleanExpression);
+        int totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
-
-
 
 
     @Override
     public Page<PlaceQueryDto> searchTravelPlaces(Pageable pageable, String keyword) {
-        BooleanExpression booleanExpression = travelPlace.country.countryName.contains(keyword)
-                .or(travelPlace.city.cityName.contains(keyword))
-                .or(travelPlace.district.districtName.contains(keyword))
-                .or(travelPlace.placeName.contains(keyword));
+        BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceQueryDto> content = jpaQueryFactory
-                .select(Projections.constructor(PlaceQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.country.countryName,
-                        travelPlace.city.cityName,
-                        travelPlace.district.districtName,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.latitude,
-                        travelPlace.longitude,
-                        travelPlace.placeName,
-                        findThumbnailS3ObjectKey()))
+                .select(selectPlace())
                 .from(travelPlace)
-                .where(booleanExpression)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .where(keywordCondition)
                 .orderBy(accuracyOrder(keyword))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(booleanExpression);
+        int totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
-
 
 
     @Override
@@ -188,18 +144,11 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         NumberExpression<Double> haversineExpression = getHaversineFormula(jungGuLatDeg, jungGuLongDeg);
 
         List<PlaceQueryDto> content = jpaQueryFactory
-                .select(Projections.constructor(PlaceQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.country.countryName,
-                        travelPlace.city.cityName,
-                        travelPlace.district.districtName,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.latitude,
-                        travelPlace.longitude,
-                        travelPlace.placeName,
-                        findThumbnailS3ObjectKey()))
+                .select(selectPlace())
                 .from(travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
                 .orderBy(
                         haversineExpression.asc(),
                         travelPlace.placeId.desc()
@@ -208,18 +157,9 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalTravelPlaces();
+        int totalElements = countTotalElements(null);
 
         return PageUtils.createPage(content, pageable, totalElements);
-    }
-
-    private int countTotalTravelPlaces() {
-        Long totalElements = jpaQueryFactory
-                .select(travelPlace.count())
-                .from(travelPlace)
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
     }
 
 
@@ -228,6 +168,9 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         Long totalElements = jpaQueryFactory
                 .select(travelPlace.count())
                 .from(travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
                 .where(expression)
                 .fetchOne();
 
@@ -237,13 +180,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     @Override
     public List<PlaceSimpleQueryDto> findPopularTravelPlaces(CityType cityType) {
         return jpaQueryFactory
-                .select(Projections.constructor(PlaceSimpleQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.placeName,
-                        travelImage.s3ObjectKey
-                ))
+                .select(selectPlaceSimple())
                 .from(travelPlace)
                 .leftJoin(travelPlace.travelImages, travelImage)
                 .on(travelImage.isThumbnail.isTrue())
@@ -259,12 +196,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     @Override
     public List<PlaceSimpleQueryDto> findRecommendTravelPlaces(ThemeType themeType) {
         return jpaQueryFactory
-                .select(Projections.constructor(PlaceSimpleQueryDto.class,
-                        travelPlace.placeId,
-                        travelPlace.address,
-                        travelPlace.detailAddress,
-                        travelPlace.placeName,
-                        travelImage.s3ObjectKey))
+                .select(selectPlaceSimple())
                 .from(travelPlace)
                 .leftJoin(travelPlace.travelImages, travelImage)
                 .on(travelImage.isThumbnail.isTrue())
@@ -313,39 +245,73 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
 
+    private BooleanExpression keywordContains(String keyword) {
+        return country.countryName.contains(keyword)
+                .or(city.cityName.contains(keyword))
+                .or(district.districtName.contains(keyword))
+                .or(travelPlace.placeName.contains(keyword));
+    }
+
+
     private OrderSpecifier<?>[] accuracyOrder(String keyword){
         return new OrderSpecifier[]{
-                new CaseBuilder()
-                        .when(travelPlace.placeName.eq(keyword)).then(0)
-                        .when(travelPlace.placeName.startsWith(keyword)).then(1)
-                        .when(travelPlace.placeName.endsWith(keyword)).then(2)
-                        .when(travelPlace.placeName.contains(keyword)).then(3)
-                        .otherwise(4)
-                        .asc(),
-                new CaseBuilder()
-                        .when(travelPlace.country.countryName.eq(keyword)).then(0)
-                        .when(travelPlace.country.countryName.startsWith(keyword)).then(1)
-                        .when(travelPlace.country.countryName.endsWith(keyword)).then(2)
-                        .when(travelPlace.country.countryName.contains(keyword)).then(3)
-                        .otherwise(4)
-                        .asc(),
-                new CaseBuilder()
-                        .when(travelPlace.city.cityName.eq(keyword)).then(0)
-                        .when(travelPlace.city.cityName.startsWith(keyword)).then(1)
-                        .when(travelPlace.city.cityName.endsWith(keyword)).then(2)
-                        .when(travelPlace.city.cityName.contains(keyword)).then(3)
-                        .otherwise(4)
-                        .asc(),
-                new CaseBuilder()
-                        .when(travelPlace.district.districtName.eq(keyword)).then(0)
-                        .when(travelPlace.district.districtName.startsWith(keyword)).then(1)
-                        .when(travelPlace.district.districtName.endsWith(keyword)).then(2)
-                        .when(travelPlace.district.districtName.contains(keyword)).then(3)
-                        .otherwise(4)
-                        .asc(),
+                accuracyRank(travelPlace.placeName, keyword),
+                accuracyRank(country.countryName, keyword),
+                accuracyRank(city.cityName, keyword),
+                accuracyRank(district.districtName, keyword),
                 travelPlace.placeId.desc()
         };
 
+    }
+
+    private OrderSpecifier<Integer> accuracyRank(StringExpression field, String keyword){
+        return new CaseBuilder()
+                .when(field.eq(keyword)).then(0)
+                .when(field.startsWith(keyword)).then(1)
+                .when(field.endsWith(keyword)).then(2)
+                .when(field.contains(keyword)).then(3)
+                .otherwise(4)
+                .asc();
+    }
+
+
+    private ConstructorExpression<PlaceDistanceQueryDto> selectPlaceDistance(Expression<Double> distance){
+        return Projections.constructor(PlaceDistanceQueryDto.class,
+                travelPlace.placeId,
+                country.countryName,
+                city.cityName,
+                district.districtName,
+                travelPlace.address,
+                travelPlace.detailAddress,
+                travelPlace.latitude,
+                travelPlace.longitude,
+                travelPlace.placeName,
+                findThumbnailS3ObjectKey(),
+                distance);
+    }
+
+
+    private ConstructorExpression<PlaceSimpleQueryDto> selectPlaceSimple(){
+        return Projections.constructor(PlaceSimpleQueryDto.class,
+                travelPlace.placeId,
+                travelPlace.address,
+                travelPlace.detailAddress,
+                travelPlace.placeName,
+                travelImage.s3ObjectKey);
+    }
+
+    private ConstructorExpression<PlaceQueryDto> selectPlace(){
+        return Projections.constructor(PlaceQueryDto.class,
+                travelPlace.placeId,
+                country.countryName,
+                city.cityName,
+                district.districtName,
+                travelPlace.address,
+                travelPlace.detailAddress,
+                travelPlace.latitude,
+                travelPlace.longitude,
+                travelPlace.placeName,
+                findThumbnailS3ObjectKey());
     }
 
 

@@ -15,8 +15,12 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+import static com.triptune.common.entity.QCity.city;
+import static com.triptune.common.entity.QCountry.country;
+import static com.triptune.common.entity.QDistrict.district;
 import static com.triptune.route.entity.QTravelRoute.travelRoute;
 import static com.triptune.travel.entity.QTravelImage.travelImage;
+import static com.triptune.travel.entity.QTravelPlace.travelPlace;
 
 @Repository
 @RequiredArgsConstructor
@@ -31,17 +35,21 @@ public class TravelRouteRepositoryCustomImpl implements TravelRouteRepositoryCus
                 .select(Projections.constructor(RouteQueryDto.class,
                         travelRoute.routeId,
                         travelRoute.routeOrder,
-                        travelRoute.travelPlace.placeId,
-                        travelRoute.travelPlace.country.countryName,
-                        travelRoute.travelPlace.city.cityName,
-                        travelRoute.travelPlace.district.districtName,
-                        travelRoute.travelPlace.address,
-                        travelRoute.travelPlace.detailAddress,
-                        travelRoute.travelPlace.latitude,
-                        travelRoute.travelPlace.longitude,
-                        travelRoute.travelPlace.placeName,
+                        travelPlace.placeId,
+                        country.countryName,
+                        city.cityName,
+                        district.districtName,
+                        travelPlace.address,
+                        travelPlace.detailAddress,
+                        travelPlace.latitude,
+                        travelPlace.longitude,
+                        travelPlace.placeName,
                         findThumbnailS3ObjectKey()))
                 .from(travelRoute)
+                .join(travelRoute.travelPlace, travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
                 .where(scheduleIdEq(scheduleId))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())

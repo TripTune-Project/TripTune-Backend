@@ -19,6 +19,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 import static com.triptune.bookmark.entity.QBookmark.bookmark;
+import static com.triptune.common.entity.QCity.city;
+import static com.triptune.common.entity.QCountry.country;
+import static com.triptune.common.entity.QDistrict.district;
 import static com.triptune.travel.entity.QTravelImage.travelImage;
 import static com.triptune.travel.entity.QTravelPlace.travelPlace;
 
@@ -35,15 +38,18 @@ public class BookmarkRepositoryCustomImpl implements BookmarkRepositoryCustom {
         List<PlaceBookmarkQueryDto> content = jpaQueryFactory
                 .select(Projections.constructor(PlaceBookmarkQueryDto.class,
                         travelPlace.placeId,
-                        travelPlace.country.countryName,
-                        travelPlace.city.cityName,
-                        travelPlace.district.districtName,
+                        country.countryName,
+                        city.cityName,
+                        district.districtName,
                         travelPlace.address,
                         travelPlace.detailAddress,
                         travelPlace.placeName,
                         findThumbnailS3ObjectKey()))
                 .from(bookmark)
                 .join(bookmark.travelPlace, travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
                 .where(expression)
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())

@@ -128,6 +128,9 @@ public class TravelScheduleService {
 
     @Transactional
     public ScheduleCreateResponse createTravelSchedule(ScheduleCreateRequest createRequest, Long memberId){
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->  new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));;
+
         TravelSchedule schedule = TravelSchedule.createTravelSchedule(
                 createRequest.getScheduleName(),
                 createRequest.getStartDate(),
@@ -135,18 +138,10 @@ public class TravelScheduleService {
         );
         travelScheduleRepository.save(schedule);
 
-        Member member = getMember(memberId);
-
         TravelAttendee attendee = TravelAttendee.createAuthor(schedule, member);
         travelAttendeeRepository.save(attendee);
 
         return ScheduleCreateResponse.from(schedule);
-    }
-
-
-    private Member getMember(Long memberId){
-        return memberRepository.findById(memberId)
-                .orElseThrow(() ->  new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
     }
 
 
