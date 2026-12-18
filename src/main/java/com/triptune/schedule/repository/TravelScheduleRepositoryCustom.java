@@ -8,8 +8,8 @@ import org.springframework.data.domain.Pageable;
 public interface TravelScheduleRepositoryCustom {
     Page<ScheduleInfoQueryDto> findTravelSchedules(Pageable pageable, Long memberId);
     Page<ScheduleInfoQueryDto> findSharedTravelSchedules(Pageable pageable, Long memberId);
-    Integer countTravelSchedules(Long memberId);
-    Integer countSharedTravelSchedules(Long memberId);
+    Long countTravelSchedules(Long memberId);
+    Long countSharedTravelSchedules(Long memberId);
     Page<ScheduleInfoQueryDto> searchTravelSchedules(Pageable pageable, String keyword, Long memberId);
     Page<ScheduleInfoQueryDto> searchSharedTravelSchedules(Pageable pageable, String keyword, Long memberId);
     Page<TravelSchedule> findEnableEditTravelSchedules(Pageable pageable, Long memberId);

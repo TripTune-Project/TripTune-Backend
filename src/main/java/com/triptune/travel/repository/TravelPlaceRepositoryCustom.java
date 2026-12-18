@@ -18,7 +18,6 @@ public interface TravelPlaceRepositoryCustom {
     Page<PlaceDistanceQueryDto> searchTravelPlacesWithLocation(Pageable pageable, PlaceSearchRequest placeSearchRequest);
     Page<PlaceDistanceQueryDto> searchTravelPlacesWithoutLocation(Pageable pageable, String keyword);
     Page<PlaceQueryDto> searchTravelPlaces(Pageable pageable, String keyword);
-    Integer countTotalElements(BooleanExpression booleanExpression);
     Page<PlaceQueryDto> findNearbyTravelPlacesFromJungGu(Pageable pageable);
     List<PlaceSimpleQueryDto> findPopularTravelPlaces(CityType cityType);
     List<PlaceSimpleQueryDto> findRecommendTravelPlaces(ThemeType themeType);

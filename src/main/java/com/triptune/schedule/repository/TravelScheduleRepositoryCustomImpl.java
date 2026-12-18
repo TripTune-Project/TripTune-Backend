@@ -52,17 +52,16 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .fetch();
 
 
-        Integer totalElements = countTravelSchedules(memberId);
+        long totalElements = countTravelSchedules(memberId);
 
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
 
     @Override
-    public Integer countTravelSchedules(Long memberId) {
+    public Long countTravelSchedules(Long memberId) {
         return countTotalElements(memberIdEq(memberId));
     }
-
 
 
     @Override
@@ -86,14 +85,14 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .fetch();
 
 
-        Integer totalElements = countSharedTravelSchedules(memberId);
+        long totalElements = countSharedTravelSchedules(memberId);
 
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
 
     @Override
-    public Integer countSharedTravelSchedules(Long memberId) {
+    public Long countSharedTravelSchedules(Long memberId) {
         return countTotalElements(memberIdEq(memberId), isSharedSchedule());
     }
 
@@ -118,7 +117,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(memberIdEq(memberId), scheduleNameContains(keyword));
+        long totalElements = countTotalElements(memberIdEq(memberId), scheduleNameContains(keyword));
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -147,7 +146,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .fetch();
 
 
-        int totalElements = countTotalElements(memberIdEq(memberId), isSharedSchedule(), scheduleNameContains(keyword));
+        long totalElements = countTotalElements(memberIdEq(memberId), isSharedSchedule(), scheduleNameContains(keyword));
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
@@ -167,7 +166,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        Integer totalElements = countTotalElements(memberIdEq(memberId), canEditPermission());
+        long totalElements = countTotalElements(memberIdEq(memberId), canEditPermission());
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
@@ -211,15 +210,13 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     }
 
 
-    private Integer countTotalElements(BooleanExpression... conditions){
-        Long totalElements = jpaQueryFactory
+    private Long countTotalElements(BooleanExpression... conditions){
+        return jpaQueryFactory
                 .select(travelSchedule.scheduleId.countDistinct())
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .where(conditions)
                 .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
     }
 
 

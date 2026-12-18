@@ -57,7 +57,7 @@ public class TravelScheduleService {
         Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.findTravelSchedules(pageable, memberId);
         Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
 
-        int sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
 
         return SchedulePageResponse.ofAllSchedules(pageResult, sharedScheduleCnt);
     }
@@ -68,7 +68,7 @@ public class TravelScheduleService {
         Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.findSharedTravelSchedules(pageable, memberId);
         Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
 
-        int totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
+        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
 
         return SchedulePageResponse.ofSharedSchedules(pageResult, totalScheduleCnt);
     }
@@ -90,8 +90,8 @@ public class TravelScheduleService {
         Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.searchTravelSchedules(pageable, keyword, memberId);
         Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
 
-        int totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
-        int sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
 
         return SchedulePageResponse.of(pageResult, totalScheduleCnt, sharedScheduleCnt);
     }
@@ -102,8 +102,8 @@ public class TravelScheduleService {
         Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.searchSharedTravelSchedules(pageable, keyword, memberId);
         Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
 
-        int totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
-        int sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
 
         return SchedulePageResponse.of(pageResult, totalScheduleCnt, sharedScheduleCnt);
     }

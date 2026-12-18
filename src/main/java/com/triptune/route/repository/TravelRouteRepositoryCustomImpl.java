@@ -30,7 +30,6 @@ public class TravelRouteRepositoryCustomImpl implements TravelRouteRepositoryCus
 
     @Override
     public Page<RouteQueryDto> findAllByScheduleId(Pageable pageable, Long scheduleId) {
-
         List<RouteQueryDto> contents = jpaQueryFactory
                 .select(Projections.constructor(RouteQueryDto.class,
                         travelRoute.routeId,
@@ -56,7 +55,7 @@ public class TravelRouteRepositoryCustomImpl implements TravelRouteRepositoryCus
                 .orderBy(travelRoute.routeOrder.asc())
                 .fetch();
 
-        int totalElements = countTotalElements(scheduleId);
+        long totalElements = countTotalElements(scheduleId);
         return PageUtils.createPage(contents, pageable, totalElements);
     }
 
@@ -69,16 +68,12 @@ public class TravelRouteRepositoryCustomImpl implements TravelRouteRepositoryCus
                 .limit(1);
     }
 
-    private Integer countTotalElements(Long scheduleId){
-        Long totalElements = jpaQueryFactory
+    private Long countTotalElements(Long scheduleId){
+        return jpaQueryFactory
                 .select(travelRoute.count())
                 .from(travelRoute)
                 .where(scheduleIdEq(scheduleId))
                 .fetchOne();
-
-        if (totalElements == null) totalElements = 0L;
-
-        return totalElements.intValue();
     }
 
     @Override

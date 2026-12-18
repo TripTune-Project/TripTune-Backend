@@ -56,7 +56,7 @@ public class BookmarkRepositoryCustomImpl implements BookmarkRepositoryCustom {
                 .orderBy(sortTypes)
                 .fetch();
 
-        int totalElements = countTotalElements(expression);
+        long totalElements = countTotalElements(expression);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -73,16 +73,12 @@ public class BookmarkRepositoryCustomImpl implements BookmarkRepositoryCustom {
 
 
     @Override
-    public Integer countTotalElements(BooleanExpression expression) {
-        Long totalElements = jpaQueryFactory
+    public Long countTotalElements(BooleanExpression expression) {
+        return jpaQueryFactory
                 .select(bookmark.count())
                 .from(bookmark)
                 .where(expression)
                 .fetchOne();
-
-        if (totalElements == null) totalElements = 0L;
-
-        return totalElements.intValue();
     }
 
     private OrderSpecifier<?>[] getOrderBySortType(BookmarkSortType sortType){

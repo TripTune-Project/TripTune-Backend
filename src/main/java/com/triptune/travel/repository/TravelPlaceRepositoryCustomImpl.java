@@ -60,7 +60,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(loeCondition);
+        long totalElements = countTotalElements(loeCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -86,7 +86,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(keywordCondition);
+        long totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -108,7 +108,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(keywordCondition);
+        long totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -130,7 +130,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(keywordCondition);
+        long totalElements = countTotalElements(keywordCondition);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
@@ -157,25 +157,12 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        int totalElements = countTotalElements(null);
+        long totalElements = countTotalElements(null);
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
-    @Override
-    public Integer countTotalElements(BooleanExpression expression) {
-        Long totalElements = jpaQueryFactory
-                .select(travelPlace.count())
-                .from(travelPlace)
-                .join(travelPlace.country, country)
-                .join(travelPlace.city, city)
-                .join(travelPlace.district, district)
-                .where(expression)
-                .fetchOne();
-
-        return totalElements == null ? 0 : totalElements.intValue();
-    }
 
     @Override
     public List<PlaceSimpleQueryDto> findPopularTravelPlaces(CityType cityType) {
@@ -218,6 +205,18 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                         travelImage.isThumbnail.isTrue())
                 .limit(1);
     }
+
+    private Long countTotalElements(BooleanExpression expression) {
+        return jpaQueryFactory
+                .select(travelPlace.count())
+                .from(travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .where(expression)
+                .fetchOne();
+    }
+
 
     private NumberExpression<Double> getHaversineFormula(double latDeg, double lonDeg){
         double earthRadius = 6371.0;

@@ -163,7 +163,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
         when(s3ObjectManager.generateS3ObjectUrl(null))
@@ -210,7 +210,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(0);
+                .thenReturn(0L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response = travelScheduleService.getAllTravelSchedules(1, curMember.getMemberId());
@@ -237,7 +237,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(0);
+                .thenReturn(0L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response = travelScheduleService.getAllTravelSchedules(1, curMember.getMemberId());
@@ -276,7 +276,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(curMemberProfileImage.getS3ObjectKey()))
@@ -328,7 +328,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(3);
+                .thenReturn(3L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
@@ -363,7 +363,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response = travelScheduleService.getSharedTravelSchedules(1, curMember.getMemberId());
@@ -394,7 +394,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
@@ -492,9 +492,9 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(schedules.size());
+                .thenReturn(Long.valueOf(schedules.size()));
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
         when(s3ObjectManager.generateS3ObjectUrl(curMemberProfileImage.getS3ObjectKey()))
@@ -532,7 +532,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response
@@ -567,9 +567,9 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(schedules.size());
+                .thenReturn(Long.valueOf(schedules.size()));
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(1);
+                .thenReturn(1L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(curMemberProfileImage.getS3ObjectKey()))
@@ -620,9 +620,9 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(schedules.size());
+                .thenReturn(Long.valueOf(schedules.size()));
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
         when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
@@ -658,7 +658,7 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response
@@ -691,9 +691,9 @@ public class TravelScheduleServiceTest {
         when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
         when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2);
+                .thenReturn(2L);
         when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(schedules.size());
+                .thenReturn(Long.valueOf(schedules.size()));
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
