@@ -44,7 +44,7 @@ public class TravelAttendeeService {
 
 
     public List<AttendeeResponse> getAttendeesByScheduleId(Long scheduleId) {
-        List<TravelAttendee> attendees = travelAttendeeRepository.findAllByScheduleId(scheduleId);
+        List<TravelAttendee> attendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(scheduleId);
         List<AttendeeResponse> response = new ArrayList<>();
 
         for (TravelAttendee attendee : attendees) {

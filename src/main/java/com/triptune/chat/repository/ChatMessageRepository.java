@@ -13,8 +13,8 @@ import java.util.List;
 
 @Repository
 public interface ChatMessageRepository extends MongoRepository<ChatMessage, String> {
-    Page<ChatMessage> findAllByScheduleId(Pageable pageable, @Param("scheduleId") Long scheduleId);
-    List<ChatMessage> findAllByScheduleId(@Param("scheduleId") Long scheduleId);
+    Page<ChatMessage> findAllByScheduleId(Pageable pageable, Long scheduleId);
+    List<ChatMessage> findAllByScheduleId( Long scheduleId);
     void deleteAllByScheduleIdIn(List<Long> scheduleIds);
-    void deleteAllByScheduleId(@Param("scheduleId") Long scheduleId);
+    void deleteAllByScheduleId(Long scheduleId);
 }

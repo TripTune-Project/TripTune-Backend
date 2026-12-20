@@ -1,6 +1,7 @@
 package com.triptune.schedule;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
 import com.triptune.common.entity.Country;
@@ -19,6 +20,7 @@ import com.triptune.member.repository.MemberRepository;
 import com.triptune.profile.entity.ProfileImage;
 import com.triptune.profile.fixture.ProfileImageFixture;
 import com.triptune.profile.repository.ProfileImageRepository;
+import com.triptune.route.entity.TravelRoute;
 import com.triptune.schedule.dto.request.ScheduleCreateRequest;
 import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
 import com.triptune.chat.entity.ChatMessage;
@@ -847,6 +849,10 @@ public class TravelScheduleIntegrationTest {
         em.flush();
         em.clear();
 
+        List<TravelAttendee> deletedAttendee = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId());
+        assertThat(deletedAttendee).isEmpty();
+        List<TravelRoute> deletedRoute = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId());
+        assertThat(deletedRoute).isEmpty();
         List<TravelSchedule> deletedSchedule = travelScheduleRepository.findAll();
         assertThat(deletedSchedule).isEmpty();
         List<ChatMessage> deletedChatMessage = chatMessageRepository.findAllByScheduleId(schedule.getScheduleId());

@@ -92,7 +92,7 @@ public class TravelAttendeeServiceTest {
                 TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ)
         );
 
-        when(travelAttendeeRepository.findAllByScheduleId(schedule.getScheduleId()))
+        when(travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(travelAttendees);
         when(s3ObjectManager.generateS3ObjectUrl(member1.getProfileImage().getS3ObjectKey()))
                 .thenReturn(member1ProfileUrl);
@@ -128,7 +128,7 @@ public class TravelAttendeeServiceTest {
     @DisplayName("일정 참석자 조회 시 데이터 없는 경우")
     void getAttendeesByScheduleId_emptyResult(){
         // given
-        when(travelAttendeeRepository.findAllByScheduleId(schedule.getScheduleId()))
+        when(travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(Collections.emptyList());
 
         // when

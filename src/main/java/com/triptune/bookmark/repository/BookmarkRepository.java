@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BookmarkRepository extends JpaRepository<Bookmark, Long>, BookmarkRepositoryCustom {
-    boolean existsByMember_MemberIdAndTravelPlace_PlaceId(@Param("memberId") Long memberId, @Param("placeId") Long placeId);
+    boolean existsByMember_MemberIdAndTravelPlace_PlaceId(Long memberId, Long placeId);
 
     @Modifying
     @Query("delete from Bookmark b where b.member.memberId = :memberId and b.travelPlace.placeId = :placeId")

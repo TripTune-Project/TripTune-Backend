@@ -13,10 +13,12 @@ import java.util.Optional;
 @Repository
 public interface SocialMemberRepository extends JpaRepository<SocialMember, Long> {
 
-    @Query("SELECT m " +
-            "FROM SocialMember sm " +
-            "JOIN sm.member m " +
-            "WHERE sm.socialId = :socialId " +
-            "AND sm.socialType = :socialType")
+    @Query("""
+        SELECT m
+        FROM SocialMember sm
+        JOIN sm.member m
+        WHERE sm.socialId = :socialId
+            AND sm.socialType = :socialType
+    """)
     Optional<Member> findBySocialIdAndSocialType(@Param("socialId")String socialId, @Param("socialType") SocialType socialType);
 }

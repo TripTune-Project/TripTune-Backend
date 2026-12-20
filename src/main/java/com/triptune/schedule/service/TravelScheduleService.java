@@ -235,8 +235,8 @@ public class TravelScheduleService {
 
         travelAttendeeRepository.deleteAllByScheduleId(scheduleId);
         travelRouteRepository.deleteAllByScheduleId(scheduleId);
-        travelScheduleRepository.deleteById(scheduleId);
-        deleteChatMessages(scheduleId);
+        travelScheduleRepository.deleteByScheduleId(scheduleId);
+        chatMessageRepository.deleteAllByScheduleId(scheduleId);
     }
 
     private TravelAttendee getAttendee(Long scheduleId, Long memberId) {
@@ -244,13 +244,6 @@ public class TravelScheduleService {
                 .orElseThrow(() -> new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
     }
 
-    private void deleteChatMessages(Long scheduleId){
-        List<ChatMessage> chatMessages = chatMessageRepository.findAllByScheduleId(scheduleId);
-
-        if (!chatMessages.isEmpty()){
-            chatMessageRepository.deleteAllByScheduleId(scheduleId);
-        }
-    }
 
 
 }

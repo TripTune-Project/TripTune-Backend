@@ -10,15 +10,15 @@ import java.util.Optional;
 
 @Repository
 public interface MemberRepository extends JpaRepository<Member, Long>, MemberRepositoryCustom {
-    boolean existsByNickname(@Param("nickname") String nickname);
-    boolean existsByEmail(@Param("email") String email);
-    Optional<Member> findByEmail(@Param("email") String email);
-    Optional<Member> findByNickname(@Param("nickname") String nickname);
+    boolean existsByNickname(String nickname);
+    boolean existsByEmail(String email);
+    Optional<Member> findByEmail(String email);
+    Optional<Member> findByNickname(String nickname);
 
     @Query("""
         SELECT m
-        FROM Member m 
-        LEFT JOIN FETCH m.socialMembers 
+        FROM Member m
+        LEFT JOIN FETCH m.socialMembers
         JOIN FETCH m.profileImage
         WHERE m.id = :memberId
     """)
