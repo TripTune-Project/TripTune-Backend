@@ -54,6 +54,10 @@ public class ChatMessageService {
     }
 
     private Map<Long, MemberProfileResponse> getMemberProfiles(Set<Long> memberIds){
+        if(memberIds.isEmpty()){
+            return Collections.emptyMap();
+        }
+
         List<Member> members = memberRepository.findByIds(memberIds);
         Map<Long, MemberProfileResponse> memberProfileMap = new HashMap<>();
 
@@ -64,7 +68,6 @@ public class ChatMessageService {
         }
 
         return memberProfileMap;
-
     }
 
     private List<ChatResponse> convertChatResponse(List<ChatMessage> chatMessages, Map<Long, MemberProfileResponse> memberProfileMap){
