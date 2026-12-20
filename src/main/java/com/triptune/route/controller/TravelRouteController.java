@@ -46,18 +46,20 @@ public class TravelRouteController {
 
     @PatchMapping("/routes")
     @Operation(summary = "여행 루트 수정", description = "여행 루트 순서를 수정합니다.")
-    public ApiResponse<RouteVersionResponse> updateTravelRoute(@PathVariable(name = "scheduleId") Long scheduleId,
+    public ApiResponse<RouteVersionResponse> updateTravelRoute(@AuthenticationPrincipal(expression = "memberId") Long memberId,
+                                                               @PathVariable(name = "scheduleId") Long scheduleId,
                                                                @Valid @RequestBody RouteUpdateRequest updateRequest){
-        RouteVersionResponse response = travelRouteService.updateTravelRoute(scheduleId, updateRequest);
+        RouteVersionResponse response = travelRouteService.updateTravelRoute(scheduleId, memberId, updateRequest);
         return ApiResponse.dataResponse(response);
     }
 
     @DeleteMapping("/routes/{routeId}")
     @Operation(summary = "여행 루트 삭제", description = "특정 여행 루트를 삭제합니다.")
-    public ApiResponse<RouteVersionResponse> deleteTravelRoute(@PathVariable(name = "scheduleId") Long scheduleId,
+    public ApiResponse<RouteVersionResponse> deleteTravelRoute(@AuthenticationPrincipal(expression = "memberId") Long memberId,
+                                                               @PathVariable(name = "scheduleId") Long scheduleId,
                                                                @PathVariable(name = "routeId") Long routeId,
                                                                @RequestParam("routeVersion") int routeVersion){
-        RouteVersionResponse response = travelRouteService.deleteTravelRoute(scheduleId, routeId, routeVersion);
+        RouteVersionResponse response = travelRouteService.deleteTravelRoute(scheduleId, memberId, routeId, routeVersion);
         return ApiResponse.dataResponse(response);
     }
 

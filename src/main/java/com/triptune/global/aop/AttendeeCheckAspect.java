@@ -27,10 +27,6 @@ public class AttendeeCheckAspect {
         Long memberId = Long.parseLong(SecurityContextHolder.getContext().getAuthentication().getName());
         Long scheduleId = extractScheduleIdFromPath(httpServletRequest.getRequestURI());
 
-        if (!isExistSchedule(scheduleId)){
-            throw new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND);
-        }
-
         if (!isAttendee(scheduleId, memberId)){
             throw new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
         }
@@ -41,10 +37,6 @@ public class AttendeeCheckAspect {
 
     private Long extractScheduleIdFromPath(String path) {
         return  Long.parseLong(path.split("/")[3]);
-    }
-
-    private boolean isExistSchedule(Long scheduleId){
-        return travelScheduleRepository.existsById(scheduleId);
     }
 
     private boolean isAttendee(Long scheduleId, Long memberId){

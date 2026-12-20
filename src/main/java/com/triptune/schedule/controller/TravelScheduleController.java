@@ -91,7 +91,7 @@ public class TravelScheduleController {
          return ApiResponse.dataResponse(response);
     }
 
-    @AttendeeCheck
+
     @PatchMapping("/{scheduleId}")
     @Operation(summary = "일정 수정", description = "일정 상세 화면에서 저장 버튼을 누르면 해당 일정이 수정됩니다. 회원은 저장 작업으로 보지만, 실제로는 일정 수정 작업입니다.")
     public ApiResponse<ScheduleUpdateResponse> updateSchedule(@Valid @RequestBody ScheduleUpdateRequest updateRequest,
@@ -101,7 +101,7 @@ public class TravelScheduleController {
         return ApiResponse.dataResponse(response);
     }
 
-    @AttendeeCheck
+
     @DeleteMapping("/{scheduleId}")
     @Operation(summary = "일정 삭제", description = "일정을 삭제합니다.")
     public ApiResponse<?> deleteSchedule(@AuthenticationPrincipal(expression = "memberId") Long memberId,

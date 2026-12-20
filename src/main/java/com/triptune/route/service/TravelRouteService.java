@@ -65,9 +65,9 @@ public class TravelRouteService {
 
     @Transactional
     public RouteCreateResponse createTravelRoute(Long scheduleId, Long memberId, RouteCreateRequest createRequest) {
+        validateEnableEdit(scheduleId, memberId);
         TravelSchedule schedule = getSchedule(scheduleId);
 
-        validateEnableEdit(scheduleId, memberId);
         validateRouteVersion(schedule, createRequest.getRouteVersion());
 
         TravelPlace place = getPlace(createRequest.getPlaceId());
@@ -85,20 +85,6 @@ public class TravelRouteService {
     }
 
 
-    private void validateEnableEdit(Long scheduleId, Long memberId){
-        TravelAttendee attendee = getAttendee(scheduleId, memberId);
-
-        if (!attendee.getPermission().isEnableEdit()){
-            throw new ForbiddenScheduleException(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
-        }
-
-    }
-
-    private TravelAttendee getAttendee(Long scheduleId, Long memberId) {
-        return travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(scheduleId, memberId)
-                .orElseThrow(() -> new DataNotFoundException(ErrorCode.ATTENDEE_NOT_FOUND));
-    }
-
     private TravelPlace getPlace(Long placeId){
         return travelPlaceRepository.findById(placeId)
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.PLACE_NOT_FOUND));
@@ -106,8 +92,10 @@ public class TravelRouteService {
 
 
     @Transactional
-    public RouteVersionResponse updateTravelRoute(Long scheduleId, RouteUpdateRequest updateRequest){
+    public RouteVersionResponse updateTravelRoute(Long scheduleId, Long memberId, RouteUpdateRequest updateRequest){
+        validateEnableEdit(scheduleId, memberId);
         TravelSchedule schedule = getSchedule(scheduleId);
+
         validateRouteVersion(schedule, updateRequest.getRouteVersion());
 
         List<Long> routeIds = updateRequest.getOrderedRouteIds();
@@ -148,8 +136,10 @@ public class TravelRouteService {
     }
 
     @Transactional
-    public RouteVersionResponse deleteTravelRoute(Long scheduleId, Long routeId, Integer routeVersion) {
+    public RouteVersionResponse deleteTravelRoute(Long scheduleId, Long memberId, Long routeId, Integer routeVersion) {
+        validateEnableEdit(scheduleId, memberId);
         TravelSchedule schedule = getSchedule(scheduleId);
+
         validateRouteVersion(schedule, routeVersion);
 
         TravelRoute deleteRoute = getRoute(scheduleId, routeId);
@@ -188,6 +178,15 @@ public class TravelRouteService {
         }
     }
 
+    private void validateEnableEdit(Long scheduleId, Long memberId){
+        TravelAttendee attendee = travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(scheduleId, memberId)
+                .orElseThrow(() -> new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
+
+        if (!attendee.getPermission().isEnableEdit()){
+            throw new ForbiddenScheduleException(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+        }
+
+    }
 
     private void increaseRouteVersion(Long scheduleId, Integer routeVersion) {
         int updated = travelScheduleRepository.increaseRouteVersion(scheduleId, routeVersion);

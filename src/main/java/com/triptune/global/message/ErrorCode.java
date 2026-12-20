@@ -56,9 +56,9 @@ public enum ErrorCode {
     // 일정
     SCHEDULE_NOT_FOUND(HttpStatus.NOT_FOUND, "일정 정보를 찾을 수 없습니다."),
     AUTHOR_NOT_FOUND(HttpStatus.NOT_FOUND, "작성자 정보를 찾을 수 없습니다."),
-    FORBIDDEN_ACCESS_SCHEDULE(HttpStatus.FORBIDDEN, "해당 일정에 접근 권한이 없는 회원 입니다."),
-    FORBIDDEN_EDIT_SCHEDULE(HttpStatus.FORBIDDEN, "해당 일정에 편집 권한이 없는 회원 입니다."),
-    FORBIDDEN_DELETE_SCHEDULE(HttpStatus.FORBIDDEN, "해당 일정에 삭제 권한이 없는 회원 입니다."),
+    FORBIDDEN_ACCESS_SCHEDULE(HttpStatus.FORBIDDEN, "접근 권한이 없거나 존재하지 않는 일정입니다."),
+    FORBIDDEN_EDIT_SCHEDULE(HttpStatus.FORBIDDEN, "해당 일정에 편집 권한이 없는 회원입니다."),
+    FORBIDDEN_DELETE_SCHEDULE(HttpStatus.FORBIDDEN, "해당 일정에 삭제 권한이 없는 회원입니다."),
     CONFLICT_SCHEDULE_VERSION(HttpStatus.CONFLICT,"일정이 변경되었습니다. 최신 정보를 확인해주세요." ),
 
     // 일정 참석

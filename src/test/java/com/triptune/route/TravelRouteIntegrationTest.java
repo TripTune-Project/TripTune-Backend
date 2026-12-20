@@ -95,6 +95,7 @@ public class TravelRouteIntegrationTest {
     private String place2ThumbUrl;
 
     private Member member1;
+    private Member member2;
 
     @BeforeEach
     void setUp(){
@@ -107,7 +108,7 @@ public class TravelRouteIntegrationTest {
         member1 = memberRepository.save(MemberFixture.createNativeTypeMember("member1@email.com", profileImage1));
 
         ProfileImage profileImage2 = profileImageRepository.save(ProfileImageFixture.createProfileImage("test2"));
-        Member member2 = memberRepository.save(MemberFixture.createNativeTypeMember("member2@email.com", profileImage2));
+        member2 = memberRepository.save(MemberFixture.createNativeTypeMember("member2@email.com", profileImage2));
 
         schedule = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트1"));
 
@@ -139,7 +140,6 @@ public class TravelRouteIntegrationTest {
         TravelImage place2Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(place2WithThumb, "test1", true));
         travelImageRepository.save(TravelImageFixture.createTravelImage(place2WithThumb, "test2", false));
         place2ThumbUrl = S3Fixture.createS3ObjectUrl(place2Thumb.getS3ObjectKey());
-
 
         place3WithoutThumb = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -210,9 +210,9 @@ public class TravelRouteIntegrationTest {
         mockMvc.perform(get("/api/schedules/{scheduleId}/routes", 1000L)
                         .param("page", "1"))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
     @Test
@@ -321,9 +321,9 @@ public class TravelRouteIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 
@@ -345,9 +345,9 @@ public class TravelRouteIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.ATTENDEE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 

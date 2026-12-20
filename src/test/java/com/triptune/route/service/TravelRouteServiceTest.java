@@ -46,6 +46,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.parameters.P;
 
 import java.util.*;
 
@@ -124,10 +125,10 @@ public class TravelRouteServiceTest {
         );
 
         ProfileImage profileImage1 = ProfileImageFixture.createProfileImage("member1Image");
-        member1 = MemberFixture.createNativeTypeMember("member1@email.com", profileImage1);
+        member1 = MemberFixture.createNativeTypeMemberWithId(1L, "member1@email.com", profileImage1);
 
         ProfileImage profileImage2 = ProfileImageFixture.createProfileImage("member2Image");
-        member2 = MemberFixture.createNativeTypeMember("member2@email.com", profileImage2);
+        member2 = MemberFixture.createNativeTypeMemberWithId(2L, "member2@email.com", profileImage2);
 
         schedule = TravelScheduleFixture.createScheduleWithIdAndVersion(
                 1L,
@@ -193,12 +194,12 @@ public class TravelRouteServiceTest {
     @DisplayName("여행 루트 조회 시 여행지 데이터 없는 경우")
     void getTravelRoutes_scheduleNotFound(){
         // given
-        when(travelScheduleRepository.findRouteVersionById(schedule.getScheduleId()))
+        when(travelScheduleRepository.findRouteVersionById(1004L))
                 .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.getTravelRoutes(schedule.getScheduleId(), 1));
+                () -> travelRouteService.getTravelRoutes(1004L, 1));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
@@ -242,10 +243,10 @@ public class TravelRouteServiceTest {
                 routeVersion
         );
 
-        when(travelScheduleRepository.findById(schedule.getScheduleId()))
-                .thenReturn(Optional.of(schedule));
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
         when(travelPlaceRepository.findById(place3WithoutThumb.getPlaceId()))
                 .thenReturn(Optional.of(place3WithoutThumb));
         when(travelScheduleRepository.increaseRouteVersion(schedule.getScheduleId(), routeVersion))
@@ -254,8 +255,7 @@ public class TravelRouteServiceTest {
                 .thenReturn(3);
 
         // when
-        RouteCreateResponse response
-                = travelRouteService.createTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request);
+        RouteCreateResponse response = travelRouteService.createTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request);
 
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
@@ -272,10 +272,10 @@ public class TravelRouteServiceTest {
                 routeVersion
         );
 
-        when(travelScheduleRepository.findById(schedule.getScheduleId()))
-                .thenReturn(Optional.of(schedule));
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
         when(travelPlaceRepository.findById(place3WithoutThumb.getPlaceId()))
                 .thenReturn(Optional.of(place3WithoutThumb));
         when(travelScheduleRepository.increaseRouteVersion(schedule.getScheduleId(), routeVersion))
@@ -293,49 +293,27 @@ public class TravelRouteServiceTest {
 
 
     @Test
-    @DisplayName("여행 루트 마지막 루트에 여행지 추가 시 일정 데이터 없어 예외 발생")
-    void createTravelRoute_scheduleNotFound(){
+    @DisplayName("여행 루트 생성 시 접근 권한이 없어 예외 발생")
+    void createTravelRoute_forbiddenAccess(){
         // given
         RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(
                 place3WithoutThumb.getPlaceId(),
                 schedule.getRouteVersion()
         );
 
-        when(travelScheduleRepository.findById(1004L))
-                .thenReturn(Optional.empty());
-
-        // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.createTravelRoute(1004L, member1.getMemberId(), request));
-
-        // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
-
-    }
-
-    @Test
-    @DisplayName("여행 루트 생성 시 참석자 정보가 없어 예외 발생")
-    void createTravelRoute_attendeeNotFound(){
-        // given
-        RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(
-                place3WithoutThumb.getPlaceId(),
-                schedule.getRouteVersion()
-        );
-
-        when(travelScheduleRepository.findById(anyLong()))
-                .thenReturn(Optional.of(schedule));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(anyLong(), anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), 1004L))
                 .thenReturn(Optional.empty());
 
 
         // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), 0L, request));
+        ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
+                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), 1004L, request));
 
         // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ATTENDEE_NOT_FOUND);
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
 
     }
+
 
     @Test
     @DisplayName("여행 루트 생성 시 편집 권한이 없어 예외 발생")
@@ -346,17 +324,39 @@ public class TravelRouteServiceTest {
                 schedule.getRouteVersion()
         );
 
-        when(travelScheduleRepository.findById(anyLong()))
-                .thenReturn(Optional.of(schedule));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(anyLong(), anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
                 .thenReturn(Optional.of(guest));
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
-                () -> travelRouteService.createTravelRoute(1L, 2L, request));
+                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), member2.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+
+    }
+
+
+    @Test
+    @DisplayName("여행 루트 마지막 루트에 여행지 추가 시 일정 데이터 없어 예외 발생")
+    void createTravelRoute_scheduleNotFound(){
+        // given
+        RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(
+                place3WithoutThumb.getPlaceId(),
+                schedule.getRouteVersion()
+        );
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(1004L, member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(1004L))
+                .thenReturn(Optional.empty());
+
+        // when
+        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
+                () -> travelRouteService.createTravelRoute(1004L, member1.getMemberId(), request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
 
     }
 
@@ -370,16 +370,16 @@ public class TravelRouteServiceTest {
                 schedule.getRouteVersion()
         );
 
-        when(travelScheduleRepository.findById(anyLong()))
-                .thenReturn(Optional.of(schedule));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(anyLong(), anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelPlaceRepository.findById(anyLong()))
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
+        when(travelPlaceRepository.findById(place3WithoutThumb.getPlaceId()))
                 .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.createTravelRoute(1L, 1L, request));
+                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.PLACE_NOT_FOUND);
@@ -402,14 +402,14 @@ public class TravelRouteServiceTest {
                 routeVersion+1
         );
 
-        when(travelScheduleRepository.findById(1L))
-                .thenReturn(Optional.of(schedule));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(1L, 1L))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
 
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.createTravelRoute(1L, 1L, request));
+                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
@@ -431,10 +431,10 @@ public class TravelRouteServiceTest {
                 routeVersion
         );
 
-        when(travelScheduleRepository.findById(1L))
-                .thenReturn(Optional.of(schedule));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(1L, 1L))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
         when(travelPlaceRepository.findById(place3WithoutThumb.getPlaceId()))
                 .thenReturn(Optional.of(place3WithoutThumb));
         when(travelScheduleRepository.increaseRouteVersion(1L, routeVersion))
@@ -442,7 +442,7 @@ public class TravelRouteServiceTest {
 
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.createTravelRoute(1L, 1L, request));
+                () -> travelRouteService.createTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
@@ -464,6 +464,8 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(route3.getRouteId(), route2.getRouteId(), route1.getRouteId()));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(routeVersion, routeIds);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
@@ -472,7 +474,7 @@ public class TravelRouteServiceTest {
                 .thenReturn(1);
 
         // when
-        RouteVersionResponse response = travelRouteService.updateTravelRoute(schedule.getScheduleId(), request);
+        RouteVersionResponse response = travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request);
 
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
@@ -493,6 +495,8 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(route1.getRouteId()));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(routeVersion, routeIds);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
@@ -501,11 +505,51 @@ public class TravelRouteServiceTest {
                 .thenReturn(1);
 
         // when
-        RouteVersionResponse response = travelRouteService.updateTravelRoute(schedule.getScheduleId(), request);
+        RouteVersionResponse response = travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request);
 
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
         assertThat(route1.getRouteOrder()).isEqualTo(1);
+    }
+
+
+    @Test
+    @DisplayName("여행 루트 수정 시 접근 권한이 없어 예외 발생")
+    void updateTravelRoute_forbiddenAccess(){
+        // given
+        List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
+        RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), 1004L))
+                .thenReturn(Optional.empty());
+
+        // when
+        ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), 1004L, request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+
+    }
+
+
+    @Test
+    @DisplayName("여행 루트 수정 시 편집 권한이 없어 예외 발생")
+    void updateTravelRoute_forbiddenEdit(){
+        // given
+        List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
+        RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
+                .thenReturn(Optional.of(guest));
+
+        // when
+        ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member2.getMemberId(), request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+
     }
 
 
@@ -516,17 +560,18 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(1004L, member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(1004L))
                 .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(1004L, member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
     }
-
 
 
     @Test
@@ -540,14 +585,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(routes);
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -564,14 +611,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(1004L, 1L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(routes);
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -579,7 +628,7 @@ public class TravelRouteServiceTest {
 
 
     @Test
-    @DisplayName("여행 루트 수정 시 요청값에 중복이 들어와 예외 발생")
+    @DisplayName("여행 루트 수정 시 요청값에 routeId 중복이 들어와 예외 발생")
     void updateTravelRoute_duplicatedRouteIds() {
         List<TravelRoute> routes = new ArrayList<>(List.of(
                 TravelRouteFixture.createRouteWithId(1L, schedule, place1WithThumb, 1),
@@ -589,14 +638,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(1L, 1L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(routes);
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -614,14 +665,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = Collections.emptyList();
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(routes);
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -634,14 +687,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(1L, 2L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(Collections.emptyList());
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -654,14 +709,16 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = Collections.emptyList();
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(2, routeIds);
 
-        when(travelScheduleRepository.findById(anyLong()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(anyLong()))
+        when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
                 .thenReturn(Collections.emptyList());
 
         // when
         CustomBadRequestException fail = assertThrows(CustomBadRequestException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
@@ -676,12 +733,13 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(1L, 2L, 3L));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(routeVersion+1, routeIds);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
@@ -702,6 +760,8 @@ public class TravelRouteServiceTest {
         List<Long> routeIds = new ArrayList<>(List.of(route3.getRouteId(), route2.getRouteId(), route1.getRouteId()));
         RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(routeVersion, routeIds);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
@@ -711,7 +771,7 @@ public class TravelRouteServiceTest {
 
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), request));
+                () -> travelRouteService.updateTravelRoute(schedule.getScheduleId(), member1.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
@@ -728,6 +788,8 @@ public class TravelRouteServiceTest {
 
         List<TravelRoute> routes = new ArrayList<>(List.of(route2, route3));
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(route1.getRouteId(), schedule.getScheduleId()))
@@ -738,8 +800,12 @@ public class TravelRouteServiceTest {
                 .thenReturn(routes);
 
         // when
-        RouteVersionResponse response
-                = travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route1.getRouteId(), routeVersion);
+        RouteVersionResponse response = travelRouteService.deleteTravelRoute(
+                schedule.getScheduleId(),
+                member1.getMemberId(),
+                route1.getRouteId(),
+                routeVersion
+        );
 
         // then
         verify(travelRouteRepository).delete(route1);
@@ -761,6 +827,8 @@ public class TravelRouteServiceTest {
         List<TravelRoute> routes = new ArrayList<>(List.of(route3));
 
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(route2.getRouteId(), schedule.getScheduleId()))
@@ -771,8 +839,12 @@ public class TravelRouteServiceTest {
                 .thenReturn(routes);
 
         // when
-        RouteVersionResponse response
-                = travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route2.getRouteId(), routeVersion);
+        RouteVersionResponse response = travelRouteService.deleteTravelRoute(
+                schedule.getScheduleId(),
+                member1.getMemberId(),
+                route2.getRouteId(),
+                routeVersion
+        );
 
         // then
         verify(travelRouteRepository).delete(route2);
@@ -793,6 +865,9 @@ public class TravelRouteServiceTest {
 
         List<TravelRoute> routes = Collections.emptyList();
 
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(route3.getRouteId(), schedule.getScheduleId()))
@@ -803,8 +878,12 @@ public class TravelRouteServiceTest {
                 .thenReturn(routes);
 
         // when
-        RouteVersionResponse response
-                = travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route3.getRouteId(), routeVersion);
+        RouteVersionResponse response = travelRouteService.deleteTravelRoute(
+                schedule.getScheduleId(),
+                member1.getMemberId(),
+                route3.getRouteId(),
+                routeVersion
+        );
 
         // then
         verify(travelRouteRepository).delete(route3);
@@ -815,35 +894,78 @@ public class TravelRouteServiceTest {
 
 
     @Test
+    @DisplayName("여행 루트 삭제 시 접근 권한이 없어 예외 발생")
+    void deleteTravelRoute_forbiddenAccess() {
+        // given
+        int routeVersion = schedule.getRouteVersion();
+        TravelRoute route1 = TravelRouteFixture.createRouteWithId(1L, schedule, place1WithThumb, 1);
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), 1004L))
+                .thenReturn(Optional.empty());
+
+        // when
+        ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
+                () -> travelRouteService.deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        1004L,
+                        route1.getRouteId(),
+                        routeVersion
+                )
+        );
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+    }
+
+
+    @Test
+    @DisplayName("여행 루트 삭제 시 편집 권한이 없어 예외 발생")
+    void deleteTravelRoute_forbiddenEdit() {
+        // given
+        int routeVersion = schedule.getRouteVersion();
+        TravelRoute route1 = TravelRouteFixture.createRouteWithId(1L, schedule, place1WithThumb, 1);
+
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
+                .thenReturn(Optional.of(guest));
+
+        // when
+        ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
+                () -> travelRouteService.deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        member2.getMemberId(),
+                        route1.getRouteId(),
+                        routeVersion
+                )
+        );
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+    }
+
+
+
+    @Test
     @DisplayName("여행 루트 삭제 시 일정 데이터 존재하지 않아 예외 발생")
     void deleteTravelRoute_scheduleNotFound() {
-        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(1004L, member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(1004L))
                 .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.deleteTravelRoute(schedule.getScheduleId(), 1L, schedule.getRouteVersion()));
+                () -> travelRouteService.deleteTravelRoute(
+                        1004L,
+                        member1.getMemberId(),
+                        1L,
+                        schedule.getRouteVersion()
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
     }
 
-
-    @Test
-    @DisplayName("여행 루트 삭제 시 여행 루트를 찾을 수 없어 예외 발생")
-    void deleteTravelRoute_routeNotFound() {
-        when(travelScheduleRepository.findById(schedule.getScheduleId()))
-                .thenReturn(Optional.of(schedule));
-        when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(1004L, schedule.getScheduleId()))
-                .thenReturn(Optional.empty());
-
-        // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelRouteService.deleteTravelRoute(schedule.getScheduleId(), 1004L, schedule.getRouteVersion()));
-
-        // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_NOT_FOUND);
-    }
 
 
     @Test
@@ -853,16 +975,49 @@ public class TravelRouteServiceTest {
         int routeVersion = schedule.getRouteVersion();
         TravelRoute route1 = TravelRouteFixture.createRouteWithId(1L, schedule, place1WithThumb, 1);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
 
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route1.getRouteId(), routeVersion+1));
+                () -> travelRouteService.deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        member1.getMemberId(),
+                        route1.getRouteId(),
+                        routeVersion+1
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
     }
+
+    @Test
+    @DisplayName("여행 루트 삭제 시 여행 루트를 찾을 수 없어 예외 발생")
+    void deleteTravelRoute_routeNotFound() {
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
+        when(travelScheduleRepository.findById(schedule.getScheduleId()))
+                .thenReturn(Optional.of(schedule));
+        when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(1004L, schedule.getScheduleId()))
+                .thenReturn(Optional.empty());
+
+        // when
+        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
+                () -> travelRouteService.deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        member1.getMemberId(),
+                        1004L,
+                        schedule.getRouteVersion()
+                )
+        );
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_NOT_FOUND);
+    }
+
 
 
     @Test
@@ -871,6 +1026,8 @@ public class TravelRouteServiceTest {
         int routeVersion = schedule.getRouteVersion();
         TravelRoute route1 = TravelRouteFixture.createRouteWithId(1L, schedule, place1WithThumb, 1);
 
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelRouteRepository.findByRouteIdAndTravelSchedule_ScheduleId(route1.getRouteId(), schedule.getScheduleId()))
@@ -880,7 +1037,13 @@ public class TravelRouteServiceTest {
 
         // when
         ConflictRouteVersionException fail = assertThrows(ConflictRouteVersionException.class,
-                () -> travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route1.getRouteId(), routeVersion));
+                () -> travelRouteService.deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        member1.getMemberId(),
+                        route1.getRouteId(),
+                        routeVersion
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);

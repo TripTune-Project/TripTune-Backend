@@ -38,6 +38,7 @@ import java.util.Optional;
 
 import static com.triptune.attendee.enums.AttendeePermission.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -119,9 +120,9 @@ public class TravelAttendeeIntegrationTest {
         // when, then
         mockMvc.perform(get("/api/schedules/{scheduleId}/attendees", 1000L))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
 
     }
 
@@ -215,6 +216,30 @@ public class TravelAttendeeIntegrationTest {
                 .andExpect(jsonPath("$.message").value(ErrorCode.OVER_ATTENDEE_NUMBER.getMessage()));
     }
 
+
+    @Test
+    @DisplayName("일정 참석자 추가 시 이미 참석한 회원 추가 시도로 예외 발생")
+    void createAttendee_alreadyExistsAttendee() throws Exception {
+        // given
+        travelAttendeeRepository.saveAll(List.of(
+                TravelAttendeeFixture.createAuthorAttendee(schedule1, member1),
+                TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ)
+        ));
+
+        AttendeeRequest request = TravelAttendeeFixture.createAttendeeRequest(member2.getEmail(), CHAT);
+
+        SecurityTestUtils.mockAuthentication(member1);
+
+        // when, then
+        mockMvc.perform(post("/api/schedules/{scheduleId}/attendees", schedule1.getScheduleId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.ALREADY_ATTENDEE.getMessage()));
+    }
+
     @Test
     @DisplayName("일정 참석자 접근 권한 수정")
     void updateAttendeePermission() throws Exception{
@@ -242,27 +267,28 @@ public class TravelAttendeeIntegrationTest {
         TravelAttendee updatedAttendee = travelAttendeeRepository.findById(guest.getAttendeeId()).orElseThrow();
         assertThat(updatedAttendee.getMember().getMemberId()).isEqualTo(member2.getMemberId());
         assertThat(updatedAttendee.getPermission()).isEqualTo(CHAT);
+
     }
 
     @Test
-    @DisplayName("일정 참석자 접근 권한 수정 시 일정이 존재하지 않아 예외 발생")
-    void updateAttendeePermission_scheduleNotFound() throws Exception{
+    @DisplayName("일정 참석자 접근 권한 수정 시 다른 일정의 참석자 요청으로 예외 발생")
+    void updateAttendeePermission_forbiddenAccess() throws Exception{
         // given
         travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
-        TravelAttendee guest = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ));
+        TravelAttendee otherGuest = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member3, READ));
 
         AttendeePermissionRequest request = TravelAttendeeFixture.createAttendeePermissionRequest(CHAT);
-        SecurityTestUtils.mockAuthentication(member1);
+        SecurityTestUtils.mockAuthentication(member3);
 
         // when, then
         mockMvc.perform(patch("/api/schedules/{scheduleId}/attendees/{attendeeId}",
-                        1000L, guest.getAttendeeId())
+                        schedule1.getScheduleId(), otherGuest.getAttendeeId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
     @Test
@@ -289,20 +315,6 @@ public class TravelAttendeeIntegrationTest {
         assertThat(leavedAttendee).isEmpty();
     }
 
-    @Test
-    @DisplayName("일정 나가기 요청 시 일정 데이터 존재하지 않아 예외 발생")
-    void leaveAttendee_scheduleNotFound() throws Exception {
-        // given
-        SecurityTestUtils.mockAuthentication(member2);
-
-        // when, then
-        mockMvc.perform(delete("/api/schedules/{scheduleId}/attendees", 1000L))
-                .andDo(print())
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
-    }
-
 
     @Test
     @DisplayName("일정 나가기 요청 시 일정에 접근 권한이 없어 예외 발생")
@@ -320,6 +332,23 @@ public class TravelAttendeeIntegrationTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
+
+    @Test
+    @DisplayName("일정 나가기 요청 시 요청자가 작성자로 예외 발생")
+    void leaveAttendee_leaveAuthor() throws Exception {
+        // given
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+
+        SecurityTestUtils.mockAuthentication(member1);
+
+        // when, then
+        mockMvc.perform(delete("/api/schedules/{scheduleId}/attendees", schedule1.getScheduleId()))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_LEAVE_AUTHOR.getMessage()));
+    }
+
 
     @Test
     @DisplayName("일정 내보내기")
@@ -346,23 +375,45 @@ public class TravelAttendeeIntegrationTest {
         assertThat(removedAttendee).isEmpty();
     }
 
+
+
     @Test
-    @DisplayName("일정 내보내기 시 일정 데이터 존재하지 않아 예외 발생")
-    void removeAttendee_scheduleNotFound() throws Exception {
+    @DisplayName("일정 내보내기 시 요청자가 작성자가 아니여서 예외 발생")
+    void removeAttendee_notAuthor() throws Exception {
         // given
         travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
         TravelAttendee guest = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ));
+
+        SecurityTestUtils.mockAuthentication(member2);
+
+        // when, then
+        mockMvc.perform(delete("/api/schedules/{scheduleId}/attendees/{attendeeId}",
+                        schedule1.getScheduleId(), guest.getAttendeeId()))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_REMOVE_ATTENDEE.getMessage()));
+    }
+
+    @Test
+    @DisplayName("일정 내보내기 시 다른 일정의 참석자로 예외 발생")
+    void removeAttendee_anotherScheduleAttendee() throws Exception {
+        // given
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+        TravelAttendee guest = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member2, READ));
 
         SecurityTestUtils.mockAuthentication(member1);
 
         // when, then
         mockMvc.perform(delete("/api/schedules/{scheduleId}/attendees/{attendeeId}",
-                        1000L, guest.getAttendeeId()))
+                        schedule1.getScheduleId(), guest.getAttendeeId()))
                 .andDo(print())
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.ATTENDEE_NOT_FOUND.getMessage()));
     }
+
+
 
 
 }

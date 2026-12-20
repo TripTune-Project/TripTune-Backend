@@ -28,6 +28,7 @@ import com.triptune.route.exception.ConflictRouteVersionException;
 import com.triptune.route.fixture.TravelRouteFixture;
 import com.triptune.route.service.TravelRouteService;
 import com.triptune.schedule.entity.TravelSchedule;
+import com.triptune.schedule.exception.ForbiddenScheduleException;
 import com.triptune.schedule.fixture.TravelScheduleFixture;
 import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
@@ -286,43 +287,17 @@ public class TravelRouteControllerTest {
     }
 
 
-
     @Test
-    @DisplayName("여행 루트 생성 시 일정 데이터 존재하지 않아 404 반환")
-    void createTravelRoute_scheduleNotFound() throws Exception {
+    @DisplayName("여행 루트 생성 시 접근 권한 없어 403 반환")
+    void createTravelRoute_forbiddenAccess() throws Exception {
         // given
-        RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(place3WithoutThumb.getPlaceId(), 3);
-
-        willThrow(new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND))
-                .given(travelRouteService)
-                .createTravelRoute(
-                        eq(1004L),
-                        eq(member1.getMemberId()),
-                        any(RouteCreateRequest.class)
-                );
-
-        // when, then
-        mockMvc.perform(post("/api/schedules/{scheduleId}/routes", 1004L)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
-    }
-
-
-    @Test
-    @DisplayName("여행 루트 생성 시 참석자 데이터 존재하지 않아 404 반환")
-    void createTravelRoute_attendeeNotFound() throws Exception {
-        // given
-        ProfileImage profileImage = ProfileImageFixture.createProfileImage("memberImage");
+        ProfileImage profileImage = ProfileImageFixture.createProfileImage("notMember");
         Member notMember = MemberFixture.createNativeTypeMemberWithId(1004L, "notMember@email.com", profileImage);
         SecurityTestUtils.mockAuthentication(notMember);
 
         RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(place3WithoutThumb.getPlaceId(), 3);
 
-        willThrow(new DataNotFoundException(ErrorCode.ATTENDEE_NOT_FOUND))
+        willThrow(new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE))
                 .given(travelRouteService)
                 .createTravelRoute(
                         eq(schedule.getScheduleId()),
@@ -335,9 +310,9 @@ public class TravelRouteControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.ATTENDEE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 
@@ -366,6 +341,33 @@ public class TravelRouteControllerTest {
                 .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_EDIT_SCHEDULE.getMessage()));
 
     }
+
+
+    @Test
+    @DisplayName("여행 루트 생성 시 일정 데이터 존재하지 않아 404 반환")
+    void createTravelRoute_scheduleNotFound() throws Exception {
+        // given
+        RouteCreateRequest request = TravelRouteFixture.createRouteCreateRequest(place3WithoutThumb.getPlaceId(), 3);
+
+        willThrow(new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND))
+                .given(travelRouteService)
+                .createTravelRoute(
+                        eq(1004L),
+                        eq(member1.getMemberId()),
+                        any(RouteCreateRequest.class)
+                );
+
+        // when, then
+        mockMvc.perform(post("/api/schedules/{scheduleId}/routes", 1004L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+    }
+
+
 
     @Test
     @DisplayName("여행 루트 생성 시 여행지 데이터 존재하지 않아 404 반환")
@@ -456,7 +458,7 @@ public class TravelRouteControllerTest {
 
         RouteVersionResponse response = TravelRouteFixture.createRouteVersionResponse(routeVersion+1);
 
-        given(travelRouteService.updateTravelRoute(eq(schedule.getScheduleId()), any(RouteUpdateRequest.class)))
+        given(travelRouteService.updateTravelRoute(eq(schedule.getScheduleId()), eq(member1.getMemberId()), any(RouteUpdateRequest.class)))
                 .willReturn(response);
 
 
@@ -507,6 +509,63 @@ public class TravelRouteControllerTest {
                 .andExpect(jsonPath("$.message").value(containsString("여행 루트 ID는 필수 입력 값입니다.")));
     }
 
+    @Test
+    @DisplayName("여행 루트 수정 시 접근 권한 없어 403 반환")
+    void updateTravelRoute_forbiddenAccess() throws Exception{
+        // given
+        ProfileImage profileImage = ProfileImageFixture.createProfileImage("notMember");
+        Member notMember = MemberFixture.createNativeTypeMemberWithId(1004L, "notMember@email.com", profileImage);
+        SecurityTestUtils.mockAuthentication(notMember);
+
+        List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
+        RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(1, routeIds);
+
+        willThrow(new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE))
+                .given(travelRouteService)
+                .updateTravelRoute(
+                        eq(schedule.getScheduleId()),
+                        eq(notMember.getMemberId()),
+                        any(RouteUpdateRequest.class)
+                );
+
+        // when, then
+        mockMvc.perform(patch("/api/schedules/{scheduleId}/routes", schedule.getScheduleId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
+    }
+
+    @Test
+    @DisplayName("여행 루트 수정 시 편집 권한 없어 403 반환")
+    void updateTravelRoute_forbiddenEdit() throws Exception{
+        // given
+        SecurityTestUtils.mockAuthentication(member2);
+
+        List<Long> routeIds = new ArrayList<>(List.of(3L, 2L, 1L));
+        RouteUpdateRequest request = TravelRouteFixture.createRouteUpdateRequest(1004, routeIds);
+
+        willThrow(new ForbiddenScheduleException(ErrorCode.FORBIDDEN_EDIT_SCHEDULE))
+                .given(travelRouteService)
+                .updateTravelRoute(
+                        eq(schedule.getScheduleId()),
+                        eq(member2.getMemberId()),
+                        any(RouteUpdateRequest.class)
+                );
+
+
+        // when, then
+        mockMvc.perform(patch("/api/schedules/{scheduleId}/routes", schedule.getScheduleId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_EDIT_SCHEDULE.getMessage()));
+    }
+
 
     @Test
     @DisplayName("여행 루트 수정 시 여행 루트 버전 충돌로 409 반환")
@@ -519,6 +578,7 @@ public class TravelRouteControllerTest {
                 .given(travelRouteService)
                 .updateTravelRoute(
                         eq(schedule.getScheduleId()),
+                        eq(member1.getMemberId()),
                         any(RouteUpdateRequest.class)
                 );
 
@@ -549,7 +609,7 @@ public class TravelRouteControllerTest {
 
         RouteVersionResponse response = TravelRouteFixture.createRouteVersionResponse(routeVersion+1);
 
-        given(travelRouteService.deleteTravelRoute(schedule.getScheduleId(), route.getRouteId(), routeVersion))
+        given(travelRouteService.deleteTravelRoute(schedule.getScheduleId(), member1.getMemberId(), route.getRouteId(), routeVersion))
                 .willReturn(response);
 
 
@@ -566,15 +626,71 @@ public class TravelRouteControllerTest {
 
 
     @Test
+    @DisplayName("여행 루트 삭제 시 접근 권한 없어 403 반환")
+    void deleteTravelRoute_forbiddenAccess() throws Exception{
+        // given
+        ProfileImage profileImage = ProfileImageFixture.createProfileImage("notMember");
+        Member notMember = MemberFixture.createNativeTypeMemberWithId(1004L, "notMember@email.com", profileImage);
+        SecurityTestUtils.mockAuthentication(notMember);
+
+        willThrow(new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE))
+                .given(travelRouteService)
+                .deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        notMember.getMemberId(),
+                        1L,
+                        1
+                );
+
+        // when, then
+        mockMvc.perform(delete("/api/schedules/{scheduleId}/routes/{routeId}"
+                        , schedule.getScheduleId(), 1L)
+                        .param("routeVersion", String.valueOf(1)))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
+    }
+
+
+    @Test
+    @DisplayName("여행 루트 삭제 시 편집 권한 없어 403 반환")
+    void deleteTravelRoute_forbiddenEdit() throws Exception{
+        // given
+        SecurityTestUtils.mockAuthentication(member2);
+
+        willThrow(new ForbiddenScheduleException(ErrorCode.FORBIDDEN_EDIT_SCHEDULE))
+                .given(travelRouteService)
+                .deleteTravelRoute(
+                        schedule.getScheduleId(),
+                        member2.getMemberId(),
+                        1L,
+                        1
+                );
+
+        // when, then
+        mockMvc.perform(delete("/api/schedules/{scheduleId}/routes/{routeId}"
+                        , schedule.getScheduleId(), 1L)
+                        .param("routeVersion", String.valueOf(1)))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_EDIT_SCHEDULE.getMessage()));
+    }
+
+
+
+    @Test
     @DisplayName("여행 루트 삭제 시 일정 데이터 존재하지 않아 404 반환")
     void deleteTravelRoute_scheduleNotFound() throws Exception{
         // given
         willThrow(new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND))
                 .given(travelRouteService)
                 .deleteTravelRoute(
-                        eq(1004L),
-                        eq(1L),
-                        eq(1)
+                        1004L,
+                        member1.getMemberId(),
+                        1L,
+                        1
                 );
 
         // when, then
@@ -597,9 +713,10 @@ public class TravelRouteControllerTest {
         willThrow(new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND))
                 .given(travelRouteService)
                 .deleteTravelRoute(
-                        eq(schedule.getScheduleId()),
-                        eq(1004L),
-                        eq(routeVersion)
+                        schedule.getScheduleId(),
+                        member1.getMemberId(),
+                        1004L,
+                        routeVersion
                 );
 
         // when, then
@@ -624,6 +741,7 @@ public class TravelRouteControllerTest {
                 .given(travelRouteService)
                 .deleteTravelRoute(
                         schedule.getScheduleId(),
+                        member1.getMemberId(),
                         1L,
                         routeVersion
                 );
