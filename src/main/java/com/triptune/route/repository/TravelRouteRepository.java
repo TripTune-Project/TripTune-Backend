@@ -13,7 +13,7 @@ import java.util.Optional;
 @Repository
 public interface TravelRouteRepository extends JpaRepository<TravelRoute, Long>, TravelRouteRepositoryCustom{
 
-    List<TravelRoute> findAllByTravelSchedule_ScheduleId(@Param("scheduleId") Long scheduleId);
+    List<TravelRoute> findAllByTravelSchedule_ScheduleId(Long scheduleId);
     Optional<TravelRoute> findByRouteIdAndTravelSchedule_ScheduleId(Long routeId, Long scheduleId);
 
     @Modifying

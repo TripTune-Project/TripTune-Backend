@@ -1,6 +1,5 @@
 package com.triptune.travel.repository;
 
-import com.querydsl.core.types.dsl.BooleanExpression;
 import com.triptune.travel.dto.request.PlaceLocationRequest;
 import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.enums.CityType;

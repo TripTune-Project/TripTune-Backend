@@ -47,5 +47,7 @@ public interface TravelScheduleRepository extends JpaRepository<TravelSchedule, 
     """)
     int increaseRouteVersion(@Param("scheduleId") Long scheduleId, @Param("routeVersion") int routeVersion);
 
-
+    @Modifying
+    @Query("DELETE FROM TravelSchedule s WHERE s.scheduleId = :scheduleId")
+    void deleteByScheduleId(@Param("scheduleId") Long scheduleId);
 }

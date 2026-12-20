@@ -13,29 +13,12 @@ import java.util.Optional;
 
 @Repository
 public interface TravelAttendeeRepository extends JpaRepository<TravelAttendee, Long>, TravelAttendeeRepositoryCustom {
-    boolean existsByTravelSchedule_ScheduleIdAndMember_MemberId(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId);
-    Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndMember_MemberId(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId);
-    int countByTravelSchedule_ScheduleId(@Param("scheduleId") Long scheduleId);
-    Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndAttendeeId(@Param("scheduleId") Long scheduleId, @Param("attendeeId") Long attendeeId);
+    boolean existsByTravelSchedule_ScheduleIdAndMember_MemberId(Long scheduleId, Long memberId);
+    Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndMember_MemberId(Long scheduleId, Long memberId);
+    int countByTravelSchedule_ScheduleId(Long scheduleId);
+    Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndAttendeeId(Long scheduleId, Long attendeeId);
+    List<TravelAttendee> findAllByTravelSchedule_ScheduleId(Long scheduleId);
 
-
-    @Query("""
-        SELECT COUNT(ta) > 0
-        FROM TravelAttendee ta
-        WHERE ta.travelSchedule.scheduleId = :scheduleId
-            AND ta.member.memberId = :memberId
-            AND ta.role = :role
-    """)
-    boolean existsAttendee(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId, @Param("role") AttendeeRole role);
-
-
-    @Modifying
-    @Query("SELECT a FROM TravelAttendee a WHERE a.travelSchedule.scheduleId = :scheduleId")
-    List<TravelAttendee> findAllByScheduleId(@Param("scheduleId") Long scheduleId);
-
-    @Modifying
-    @Query("SELECT a FROM TravelAttendee a WHERE a.member.memberId = :memberId")
-    List<TravelAttendee> findAllByMemberId(@Param("memberId") Long memberId);
 
     @Modifying
     @Query("DELETE FROM TravelAttendee a WHERE a.travelSchedule.scheduleId = :scheduleId")

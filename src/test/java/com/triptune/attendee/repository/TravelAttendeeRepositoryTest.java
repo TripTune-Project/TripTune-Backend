@@ -79,36 +79,6 @@ public class TravelAttendeeRepositoryTest {
 
 
     @Test
-    @DisplayName("일정 참가자인지 확인 true 반환")
-    void existsAttendee_true(){
-        // given
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, READ));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
-
-        // when
-        boolean response = travelAttendeeRepository.existsAttendee(schedule1.getScheduleId(), member1.getMemberId(), AUTHOR);
-
-        // then
-        assertThat(response).isTrue();
-    }
-
-    @Test
-    @DisplayName("일정 참가자인지 확인 false 반환")
-    void existsAttendee_false(){
-        // given
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, READ));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
-
-        // when
-        boolean response = travelAttendeeRepository.existsAttendee(schedule1.getScheduleId(), member2.getMemberId(), GUEST);
-
-        // then
-        assertThat(response).isFalse();
-    }
-
-    @Test
     @DisplayName("일정 작성자 닉네임 조회")
     void findAuthorNicknameByScheduleId(){
         // given
@@ -131,7 +101,7 @@ public class TravelAttendeeRepositoryTest {
         TravelAttendee attendee2 = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ));
 
         // when
-        List<TravelAttendee> response = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> response = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
 
         // then
         assertThat(response.get(0).getTravelSchedule().getScheduleId()).isEqualTo(schedule1.getScheduleId());
@@ -140,22 +110,6 @@ public class TravelAttendeeRepositoryTest {
         assertThat(response.get(1).getAttendeeId()).isEqualTo(attendee2.getAttendeeId());
     }
 
-    @Test
-    @DisplayName("사용자 id 기준으로 참석자들 조회")
-    void findAllByMemberId(){
-        // given
-        TravelAttendee attendee1 = travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
-        TravelAttendee attendee2 = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, READ));
-
-        // when
-        List<TravelAttendee> response = travelAttendeeRepository.findAllByMemberId(member1.getMemberId());
-
-        // then
-        assertThat(response.get(0).getMember().getMemberId()).isEqualTo(member1.getMemberId());
-        assertThat(response.get(0).getAttendeeId()).isEqualTo(attendee1.getAttendeeId());
-        assertThat(response.get(1).getMember().getMemberId()).isEqualTo(member1.getMemberId());
-        assertThat(response.get(1).getAttendeeId()).isEqualTo(attendee2.getAttendeeId());
-    }
 
 
     @Test
@@ -174,10 +128,10 @@ public class TravelAttendeeRepositoryTest {
         em.flush();
         em.clear();
 
-        List<TravelAttendee> deletedAttendees = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> deletedAttendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
         assertThat(deletedAttendees).isEmpty();
 
-        List<TravelAttendee> schedule2Attendees = travelAttendeeRepository.findAllByScheduleId(schedule2.getScheduleId());
+        List<TravelAttendee> schedule2Attendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule2.getScheduleId());
         assertThat(schedule2Attendees).hasSize(1);
         assertThat(schedule2Attendees.get(0).getAttendeeId()).isEqualTo(otherAttendee.getAttendeeId());
     }
@@ -231,12 +185,12 @@ public class TravelAttendeeRepositoryTest {
         em.flush();
         em.clear();
 
-        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
         assertThat(result1).isEmpty();
-        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByScheduleId(schedule2.getScheduleId());
+        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule2.getScheduleId());
         assertThat(result2).hasSize(1);
         assertThat(result2.get(0).getAttendeeId()).isEqualTo(attendee1.getAttendeeId());
-        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByScheduleId(schedule3.getScheduleId());
+        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule3.getScheduleId());
         assertThat(result3).hasSize(1);
         assertThat(result3.get(0).getAttendeeId()).isEqualTo(attendee2.getAttendeeId());
 
@@ -267,11 +221,11 @@ public class TravelAttendeeRepositoryTest {
         em.flush();
         em.clear();
 
-        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> result1 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
         assertThat(result1).isEmpty();
-        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByScheduleId(schedule2.getScheduleId());
+        List<TravelAttendee> result2 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule2.getScheduleId());
         assertThat(result2).isEmpty();
-        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByScheduleId(schedule3.getScheduleId());
+        List<TravelAttendee> result3 = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule3.getScheduleId());
         assertThat(result3).isEmpty();
 
 

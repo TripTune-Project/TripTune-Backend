@@ -167,7 +167,7 @@ public class TravelAttendeeIntegrationTest {
         em.flush();
         em.clear();
 
-        List<TravelAttendee> travelAttendees = travelAttendeeRepository.findAllByScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> travelAttendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
         assertThat(travelAttendees).hasSize(3);
 
         TravelAttendee createdAttendee = travelAttendees.stream()

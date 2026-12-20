@@ -1032,39 +1032,12 @@ public class TravelScheduleServiceTest {
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(chatMessageRepository.findAllByScheduleId(schedule.getScheduleId()))
-                .thenReturn(chatMessages);
 
         // when
         assertDoesNotThrow(() -> travelScheduleService.deleteTravelSchedule(schedule.getScheduleId(), curMember.getMemberId()));
 
         // then
         verify(chatMessageRepository).deleteAllByScheduleId(1L);
-    }
-
-    @Test
-    @DisplayName("일정 삭제 시 채팅 메시지 없는 경우")
-    void deleteTravelSchedule_noChatMessageData(){
-        // given
-        TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
-
-        TravelAttendee author = TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
-        TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ);
-
-        TravelRouteFixture.createRoute(schedule, place1WithThumb, 1);
-        TravelRouteFixture.createRoute(schedule, placeWithoutThumb, 2);
-        TravelRouteFixture.createRoute(schedule, place2WithThumb, 3);
-
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
-                .thenReturn(Optional.of(author));
-        when(chatMessageRepository.findAllByScheduleId(schedule.getScheduleId()))
-                .thenReturn(Collections.emptyList());
-
-        // when
-        assertDoesNotThrow(() -> travelScheduleService.deleteTravelSchedule(schedule.getScheduleId(), curMember.getMemberId()));
-
-        // then
-        verify(chatMessageRepository, times(0)).deleteAllByScheduleId(1L);
     }
 
     @Test
