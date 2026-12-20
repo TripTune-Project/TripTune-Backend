@@ -644,9 +644,9 @@ public class TravelScheduleIntegrationTest {
         mockMvc.perform(get("/api/schedules/{scheduleId}", 1000L)
                         .param("page", "1"))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 
@@ -982,9 +982,9 @@ public class TravelScheduleIntegrationTest {
         mockMvc.perform(get("/api/schedules/{scheduleId}/travels", 0L)
                         .param("page", "1"))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 
@@ -1046,13 +1046,13 @@ public class TravelScheduleIntegrationTest {
         SecurityTestUtils.mockAuthentication(member1);
 
         // when, then
-        mockMvc.perform(get("/api/schedules/{scheduleId}/travels/search", 0L)
+        mockMvc.perform(get("/api/schedules/{scheduleId}/travels/search", 1004L)
                         .param("page", "1")
-                        .param("keyword", "ㅁㄴㅇㄹ"))
+                        .param("keyword", "테스트"))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.SCHEDULE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 

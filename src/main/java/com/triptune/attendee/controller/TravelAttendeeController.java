@@ -1,11 +1,10 @@
 package com.triptune.attendee.controller;
 
 import com.triptune.attendee.dto.request.AttendeePermissionRequest;
-import com.triptune.attendee.dto.response.AttendeeResponse;
 import com.triptune.attendee.dto.request.AttendeeRequest;
+import com.triptune.attendee.dto.response.AttendeeResponse;
 import com.triptune.attendee.service.TravelAttendeeService;
 import com.triptune.global.aop.AttendeeCheck;
-import com.triptune.global.aop.ScheduleCheck;
 import com.triptune.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,7 +42,6 @@ public class TravelAttendeeController {
         return ApiResponse.okResponse();
     }
 
-    @ScheduleCheck
     @PatchMapping("/{attendeeId}")
     @Operation(summary = "일정 참석자 접근 권한 수정", description = "일정 참석자 접근 권한을 수정합니다.")
     public ApiResponse<Void> updateAttendeePermission(@AuthenticationPrincipal(expression = "memberId") Long memberId,
@@ -55,7 +53,6 @@ public class TravelAttendeeController {
     }
 
 
-    @ScheduleCheck
     @DeleteMapping
     @Operation(summary = "일정 나가기", description = "일정에 참석자 목록에서 삭제됩니다.")
     public ApiResponse<Void> leaveAttendee(@AuthenticationPrincipal(expression = "memberId") Long memberId,
@@ -64,7 +61,7 @@ public class TravelAttendeeController {
         return ApiResponse.okResponse();
     }
 
-    @ScheduleCheck
+
     @DeleteMapping("/{attendeeId}")
     @Operation(summary = "일정 내보내기", description = "작성자가 일정 참석자를 내보냅니다.")
     public ApiResponse<Void> removeAttendee(@AuthenticationPrincipal(expression = "memberId") Long memberId,
