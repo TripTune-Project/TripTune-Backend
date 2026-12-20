@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ChatMessageServiceTest {
@@ -273,7 +273,7 @@ class ChatMessageServiceTest {
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
-
+        verify(memberRepository, never()).findByIds(any());
     }
 
 
