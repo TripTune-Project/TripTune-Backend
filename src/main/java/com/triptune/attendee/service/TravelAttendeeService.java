@@ -146,7 +146,7 @@ public class TravelAttendeeService {
 
         Long attendeeId = attendee.getAttendeeId();
         String nickname = attendee.getMember().getNickname();
-        travelAttendeeRepository.deleteById(attendeeId);
+        travelAttendeeRepository.delete(attendee);
 
         publisher.publishEvent(ScheduleEvent.withNickname(
                 scheduleId,

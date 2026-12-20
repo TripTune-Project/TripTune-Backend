@@ -500,7 +500,7 @@ public class TravelAttendeeServiceTest {
                 () -> travelAttendeeService.leaveAttendee(schedule.getScheduleId(), member2.getMemberId()));
 
         // then
-        verify(travelAttendeeRepository).deleteById(any());
+        verify(travelAttendeeRepository).delete(any(TravelAttendee.class));
     }
 
     @Test
