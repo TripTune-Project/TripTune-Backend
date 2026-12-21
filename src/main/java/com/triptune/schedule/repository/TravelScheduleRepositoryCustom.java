@@ -1,5 +1,6 @@
 package com.triptune.schedule.repository;
 
+import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import org.springframework.data.domain.Page;
@@ -12,5 +13,5 @@ public interface TravelScheduleRepositoryCustom {
     Long countSharedTravelSchedules(Long memberId);
     Page<ScheduleInfoQueryDto> searchTravelSchedules(Pageable pageable, String keyword, Long memberId);
     Page<ScheduleInfoQueryDto> searchSharedTravelSchedules(Pageable pageable, String keyword, Long memberId);
-    Page<TravelSchedule> findEnableEditTravelSchedules(Pageable pageable, Long memberId);
+    Page<ScheduleOverviewResponse> findEnableEditTravelSchedules(Pageable pageable, Long memberId);
 }

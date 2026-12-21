@@ -423,17 +423,17 @@ public class TravelScheduleServiceTest {
         TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "도보 여행");
 
-        Page<TravelSchedule> schedulePage = PageUtils.createPage(
-                List.of(schedule1, schedule2),
+        ScheduleOverviewResponse response1 = TravelScheduleFixture.createOverviewScheduleResponse(schedule1, curMember.getNickname());
+        ScheduleOverviewResponse response2 = TravelScheduleFixture.createOverviewScheduleResponse(schedule2, member2.getNickname());
+
+        Page<ScheduleOverviewResponse> schedulePage = PageUtils.createPage(
+                List.of(response1, response2),
                 PageUtils.scheduleModalPageable(1),
                 2
         );
 
         when(travelScheduleRepository.findEnableEditTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelAttendeeRepository.findAuthorNicknameByScheduleId(anyLong()))
-                .thenReturn(curMember.getNickname())
-                .thenReturn(member2.getNickname());
 
         // when
         Page<ScheduleOverviewResponse> response = travelScheduleService.getEnableEditTravelSchedules(1, curMember.getMemberId());
@@ -452,11 +452,12 @@ public class TravelScheduleServiceTest {
                 );
     }
 
+
     @Test
     @DisplayName("수정 권한 있는 내 일정 목록 조회 시 일정 데이터 존재하지 않는 경우")
     void getEnableEditSchedule_noSchedulesData(){
         // given
-        Page<TravelSchedule> schedulePage = PageUtils.createPage(
+        Page<ScheduleOverviewResponse> schedulePage = PageUtils.createPage(
                 Collections.emptyList(),
                 PageUtils.scheduleModalPageable(1),
                 0
