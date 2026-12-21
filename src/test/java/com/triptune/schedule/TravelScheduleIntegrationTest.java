@@ -855,8 +855,6 @@ public class TravelScheduleIntegrationTest {
         assertThat(deletedRoute).isEmpty();
         List<TravelSchedule> deletedSchedule = travelScheduleRepository.findAll();
         assertThat(deletedSchedule).isEmpty();
-        List<ChatMessage> deletedChatMessage = chatMessageRepository.findAllByScheduleId(schedule.getScheduleId());
-        assertThat(deletedChatMessage).isEmpty();
     }
 
     @Test

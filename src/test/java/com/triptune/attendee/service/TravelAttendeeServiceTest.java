@@ -4,6 +4,7 @@ import com.triptune.common.fixture.S3Fixture;
 import com.triptune.global.exception.DataNotFoundException;
 import com.triptune.global.message.ErrorCode;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.member.entity.Member;
 import com.triptune.member.fixture.MemberFixture;
 import com.triptune.member.repository.MemberRepository;
@@ -51,7 +52,7 @@ public class TravelAttendeeServiceTest {
     @Mock private TravelAttendeeRepository travelAttendeeRepository;
     @Mock private TravelScheduleRepository travelScheduleRepository;
     @Mock private ProfileImageRepository profileImageRepository;
-    @Mock private ApplicationEventPublisher applicationEventPublisher;
+    @Mock private ApplicationEventPublisher publisher;
     @Mock private MemberRepository memberRepository;
     @Mock private S3ObjectManager s3ObjectManager;
 
@@ -175,6 +176,8 @@ public class TravelAttendeeServiceTest {
                 )
         );
 
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
+
     }
 
 
@@ -193,9 +196,15 @@ public class TravelAttendeeServiceTest {
 
         // when, then
         ForbiddenAttendeeException fail = assertThrows(ForbiddenAttendeeException.class,
-                () ->  travelAttendeeService.createAttendee(schedule.getScheduleId(), 1004L, request));
+                () ->  travelAttendeeService.createAttendee(
+                        schedule.getScheduleId(),
+                        1004L,
+                        request
+                )
+        );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -223,6 +232,7 @@ public class TravelAttendeeServiceTest {
         );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_SHARE_ATTENDEE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -251,7 +261,7 @@ public class TravelAttendeeServiceTest {
         );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
-
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -282,7 +292,7 @@ public class TravelAttendeeServiceTest {
         );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
-
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -315,7 +325,7 @@ public class TravelAttendeeServiceTest {
         );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ALREADY_ATTENDEE);
-
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -349,7 +359,7 @@ public class TravelAttendeeServiceTest {
         );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.OVER_ATTENDEE_NUMBER);
-
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -379,6 +389,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(guest.getPermission()).isEqualTo(READ);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -405,6 +416,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -430,6 +442,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_UPDATE_ATTENDEE_PERMISSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -455,6 +468,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ATTENDEE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -482,6 +496,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_UPDATE_AUTHOR_PERMISSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -501,6 +516,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         verify(travelAttendeeRepository).delete(any(TravelAttendee.class));
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -516,6 +532,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -531,6 +548,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_LEAVE_AUTHOR);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -550,6 +568,8 @@ public class TravelAttendeeServiceTest {
                 member1.getMemberId(),
                 guest.getAttendeeId()
         ));
+
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -571,6 +591,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -592,6 +613,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_REMOVE_ATTENDEE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -613,6 +635,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ATTENDEE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -635,6 +658,7 @@ public class TravelAttendeeServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_LEAVE_AUTHOR);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 }

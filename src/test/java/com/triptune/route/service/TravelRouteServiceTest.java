@@ -5,6 +5,7 @@ import com.triptune.common.fixture.*;
 import com.triptune.global.exception.CustomBadRequestException;
 import com.triptune.global.response.page.RoutePageResponse;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.member.entity.Member;
 import com.triptune.member.fixture.MemberFixture;
 import com.triptune.profile.entity.ProfileImage;
@@ -259,6 +260,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -289,6 +291,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -311,6 +314,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -333,6 +337,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -357,6 +362,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -383,6 +389,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.PLACE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -413,6 +420,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -446,8 +454,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
-
 
 
     @Test
@@ -481,6 +489,7 @@ public class TravelRouteServiceTest {
         assertThat(route3.getRouteOrder()).isEqualTo(1);
         assertThat(route2.getRouteOrder()).isEqualTo(2);
         assertThat(route1.getRouteOrder()).isEqualTo(3);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -510,6 +519,7 @@ public class TravelRouteServiceTest {
         // then
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
         assertThat(route1.getRouteOrder()).isEqualTo(1);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -529,6 +539,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -549,6 +560,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
 
     }
 
@@ -571,6 +583,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -598,6 +611,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
+
     }
 
     @Test
@@ -624,6 +639,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
+
     }
 
 
@@ -651,6 +668,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
+
     }
 
 
@@ -678,6 +697,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -700,6 +720,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -722,6 +743,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_MISMATCH);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -743,6 +765,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -775,6 +798,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -812,6 +836,7 @@ public class TravelRouteServiceTest {
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
         assertThat(route2.getRouteOrder()).isEqualTo(1);
         assertThat(route3.getRouteOrder()).isEqualTo(2);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -851,6 +876,7 @@ public class TravelRouteServiceTest {
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
         assertThat(route1.getRouteOrder()).isEqualTo(1);
         assertThat(route3.getRouteOrder()).isEqualTo(2);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -890,6 +916,7 @@ public class TravelRouteServiceTest {
         assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
         assertThat(route1.getRouteOrder()).isEqualTo(1);
         assertThat(route2.getRouteOrder()).isEqualTo(2);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -915,6 +942,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -940,8 +968,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
-
 
 
     @Test
@@ -964,8 +992,8 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
-
 
 
     @Test
@@ -992,6 +1020,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -1016,6 +1045,7 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ROUTE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -1047,5 +1077,6 @@ public class TravelRouteServiceTest {
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_ROUTE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 }

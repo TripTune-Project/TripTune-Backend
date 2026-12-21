@@ -4,6 +4,7 @@ import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.bookmark.enums.BookmarkSortType;
 import com.triptune.bookmark.repository.BookmarkRepository;
 import com.triptune.bookmark.repository.dto.PlaceBookmarkQueryDto;
+import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.email.dto.request.EmailRequest;
 import com.triptune.email.exception.EmailVerifyException;
 import com.triptune.email.service.EmailService;
@@ -41,6 +42,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -64,7 +66,7 @@ public class MemberService {
     private final TravelRouteRepository travelRouteRepository;
     private final TravelAttendeeRepository travelAttendeeRepository;
     private final TravelScheduleRepository travelScheduleRepository;
-    private final ChatMessageRepository chatMessageRepository;
+    private final ApplicationEventPublisher publisher;
     private final BookmarkRepository bookmarkRepository;
     private final S3ObjectManager s3ObjectManager;
 
@@ -263,7 +265,11 @@ public class MemberService {
         profileImageService.changeDefaultProfileImage(member);
 
         // 4. 일정 관련 데이터 삭제
-        deleteMemberSchedules(memberId);
+        List<Long> authorScheduleIds = travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(memberId, AttendeeRole.AUTHOR);
+        travelAttendeeRepository.deleteAllByMemberId(memberId);                 // 탈퇴 회원의 참석자 데이터 삭제
+        travelRouteRepository.deleteAllByScheduleIds(authorScheduleIds);        // 여행 루트 삭제
+        travelAttendeeRepository.deleteAllByScheduleIdIn(authorScheduleIds);    // 해당 일정의 참석자들 데이터 삭제
+        travelScheduleRepository.deleteAllByIdInBatch(authorScheduleIds);       // 일정 삭제
 
         // 5. 북마크 삭제
         bookmarkRepository.deleteAllByMemberId(memberId);
@@ -273,19 +279,13 @@ public class MemberService {
 
         // 7. 로그아웃
         redisMemberLogout(memberId, accessToken, member);
+
+        // 8. 채팅 삭제
+        if(!authorScheduleIds.isEmpty()){
+            publisher.publishEvent(new ChatDeleteEvent(authorScheduleIds));
+        }
     }
 
-    private void deleteMemberSchedules(Long memberId) {
-        // 작성자인 일정 Ids
-        List<Long> authorScheduleIds = travelAttendeeRepository.findScheduleIdsByMemberIdAndRole(memberId, AttendeeRole.AUTHOR);
-
-        travelAttendeeRepository.deleteAllByMemberId(memberId);                 // 탈퇴 회원의 참석자 데이터 삭제
-        chatMessageRepository.deleteAllByScheduleIdIn(authorScheduleIds);       // 채팅 삭제
-        travelRouteRepository.deleteAllByScheduleIds(authorScheduleIds);        // 여행 루트 삭제
-        travelAttendeeRepository.deleteAllByScheduleIdIn(authorScheduleIds);    // 해당 일정의 참석자들 데이터 삭제
-        travelScheduleRepository.deleteAllByIdInBatch(authorScheduleIds);       // 일정 삭제
-
-    }
 
     private void validateSocialMember(Member member, ErrorCode errorCode) {
         if (member.isSocialMember()){

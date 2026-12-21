@@ -956,7 +956,6 @@ public class MemberIntegrationTest {
         assertThat(bookmarkRepository.findAll()).isEmpty();
         assertThat(travelAttendeeRepository.findAll()).isEmpty();
         assertThat(travelRouteRepository.findAll()).isEmpty();
-        assertThat(chatMessageRepository.findAll()).isEmpty();
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
@@ -1044,7 +1043,6 @@ public class MemberIntegrationTest {
         assertThat(travelAttendeeRepository.findAll()).isEmpty();
         assertThat(travelRouteRepository.findAll()).isEmpty();
         assertThat(travelScheduleRepository.findAll()).isEmpty();
-        assertThat(chatMessageRepository.findAll()).isEmpty();
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());
@@ -1243,7 +1241,6 @@ public class MemberIntegrationTest {
         assertThat(bookmarkRepository.findAll()).isEmpty();
         assertThat(travelAttendeeRepository.findAll()).isEmpty();
         assertThat(travelRouteRepository.findAll()).isEmpty();
-        assertThat(chatMessageRepository.findAll()).isEmpty();
 
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(accessToken), anyLong());

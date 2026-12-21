@@ -1,10 +1,11 @@
 package com.triptune.global.websocket.event;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ScheduleEvent<T> {
     private Long scheduleId;
     private EventType eventType;

@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-@Component
 @Slf4j
+@Component
 @RequiredArgsConstructor
 public class S3DeleteEventListener {
 
@@ -20,13 +20,13 @@ public class S3DeleteEventListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(S3DeleteEvent s3DeleteEvent){
-        String s3ObjectKey = s3DeleteEvent.getS3ObjectKey();
+        String s3ObjectKey = s3DeleteEvent.s3ObjectKey();
 
         try{
             amazonS3Client.deleteObject(s3Properties.bucket(), s3ObjectKey);
-            log.info("[S3 이미지 삭제 성공] : {}", s3ObjectKey);
+            log.info("S3 이미지 삭제 성공 : s3ObjectKey = {}", s3ObjectKey);
         } catch(Exception e){
-            log.error("[S3 이미지 삭제 실패] : {}", s3ObjectKey, e);
+            log.error("S3 이미지 삭제 실패 : s3ObjectKey = {}", s3ObjectKey, e);
         }
     }
 }

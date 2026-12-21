@@ -1,7 +1,9 @@
 package com.triptune.schedule.service;
 
+import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.common.entity.*;
 import com.triptune.common.fixture.*;
+import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.global.s3.S3ObjectManager;
 import com.triptune.member.entity.Member;
@@ -71,7 +73,6 @@ public class TravelScheduleServiceTest {
     @Mock private TravelAttendeeRepository travelAttendeeRepository;
     @Mock private TravelPlaceRepository travelPlaceRepository;
     @Mock private TravelRouteRepository travelRouteRepository;
-    @Mock private ChatMessageRepository chatMessageRepository;
     @Mock private S3ObjectManager s3ObjectManager;
     @Mock private ApplicationEventPublisher publisher;
 
@@ -867,11 +868,15 @@ public class TravelScheduleServiceTest {
                 .thenReturn(1);
 
         // when
-        ScheduleUpdateResponse response
-                = travelScheduleService.updateTravelSchedule(request, curMember.getMemberId(), schedule.getScheduleId());
+        ScheduleUpdateResponse response = travelScheduleService.updateTravelSchedule(
+                request,
+                curMember.getMemberId(),
+                schedule.getScheduleId()
+        );
 
         // then
         assertThat(response.getScheduleVersion()).isEqualTo(scheduleVersion+1);
+        verify(publisher).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -890,10 +895,16 @@ public class TravelScheduleServiceTest {
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> travelScheduleService.updateTravelSchedule(request, 1L, 1004L));
+                () -> travelScheduleService.updateTravelSchedule(
+                        request,
+                        1L,
+                        1004L
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -916,11 +927,16 @@ public class TravelScheduleServiceTest {
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
-                () -> travelScheduleService.updateTravelSchedule(request, 1004L, 1L));
+                () -> travelScheduleService.updateTravelSchedule(
+                        request,
+                        1004L,
+                        1L
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
-
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
     @Test
@@ -944,11 +960,17 @@ public class TravelScheduleServiceTest {
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
-                () -> travelScheduleService.updateTravelSchedule(request, member2.getMemberId(), schedule.getScheduleId()));
+                () -> travelScheduleService.updateTravelSchedule(
+                        request,
+                        member2.getMemberId(),
+                        schedule.getScheduleId()
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE);
         assertThat(fail.getMessage()).isEqualTo(ErrorCode.FORBIDDEN_EDIT_SCHEDULE.getMessage());
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -972,7 +994,12 @@ public class TravelScheduleServiceTest {
 
         // when
         ConflictScheduleVersionException fail = assertThrows(ConflictScheduleVersionException.class,
-                () -> travelScheduleService.updateTravelSchedule(request, curMember.getMemberId(), schedule.getScheduleId()));
+                () -> travelScheduleService.updateTravelSchedule(
+                        request,
+                        curMember.getMemberId(),
+                        schedule.getScheduleId()
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_SCHEDULE_VERSION);
@@ -980,6 +1007,7 @@ public class TravelScheduleServiceTest {
         assertThat(fail.getEventResponse().startDate()).isEqualTo(schedule.getStartDate());
         assertThat(fail.getEventResponse().endDate()).isEqualTo(schedule.getEndDate());
         assertThat(fail.getEventResponse().scheduleVersion()).isEqualTo(schedule.getScheduleVersion());
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -1005,10 +1033,16 @@ public class TravelScheduleServiceTest {
 
         // when
         ConflictScheduleVersionException fail = assertThrows(ConflictScheduleVersionException.class,
-                () -> travelScheduleService.updateTravelSchedule(request, curMember.getMemberId(), schedule.getScheduleId()));
+                () -> travelScheduleService.updateTravelSchedule(
+                        request,
+                        curMember.getMemberId(),
+                        schedule.getScheduleId()
+                )
+        );
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.CONFLICT_SCHEDULE_VERSION);
+        verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
 
@@ -1025,19 +1059,18 @@ public class TravelScheduleServiceTest {
         TravelRouteFixture.createRoute(schedule, placeWithoutThumb, 2);
         TravelRouteFixture.createRoute(schedule, place2WithThumb, 3);
 
-        ChatMessage message1 = ChatMessageFixture.createChatMessage(1L, 1L, "hello1");
-        ChatMessage message2 = ChatMessageFixture.createChatMessage(1L, 1L, "hello2");
-        ChatMessage message3 = ChatMessageFixture.createChatMessage(1L, 2L, "hello3");
-        List<ChatMessage> chatMessages = List.of(message1, message2, message3);
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
                 .thenReturn(Optional.of(author));
 
         // when
-        assertDoesNotThrow(() -> travelScheduleService.deleteTravelSchedule(schedule.getScheduleId(), curMember.getMemberId()));
+        assertDoesNotThrow(() -> travelScheduleService.deleteTravelSchedule(
+                schedule.getScheduleId(),
+                curMember.getMemberId()
+        ));
 
         // then
-        verify(chatMessageRepository).deleteAllByScheduleId(1L);
+        verify(publisher).publishEvent(any(ChatDeleteEvent.class));
     }
 
     @Test
@@ -1058,9 +1091,14 @@ public class TravelScheduleServiceTest {
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
-                () -> travelScheduleService.deleteTravelSchedule(schedule.getScheduleId(), member2.getMemberId()));
+                () -> travelScheduleService.deleteTravelSchedule(
+                        schedule.getScheduleId(),
+                        member2.getMemberId()
+                )
+        );
 
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_DELETE_SCHEDULE);
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
     }
 
 
