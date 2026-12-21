@@ -6,6 +6,7 @@ import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.repository.BookmarkRepository;
 import com.triptune.bookmark.repository.dto.PlaceBookmarkQueryDto;
+import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.chat.repository.ChatMessageRepository;
 import com.triptune.common.entity.ContentType;
 import com.triptune.common.entity.City;
@@ -59,6 +60,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -99,6 +101,7 @@ public class MemberServiceTest {
     @Mock private TravelScheduleRepository travelScheduleRepository;
     @Mock private BookmarkRepository bookmarkRepository;
     @Mock private S3ObjectManager s3ObjectManager;
+    @Mock private ApplicationEventPublisher publisher;
 
     private ProfileImage profileImage;
 
@@ -1390,6 +1393,8 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+        verify(publisher).publishEvent(any(ChatDeleteEvent.class));
+
         String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
         assertThat(member.getEmail()).isEqualTo(deactivate);
         assertThat(member.getPassword()).isEqualTo(deactivate);
@@ -1432,6 +1437,8 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+        verify(publisher).publishEvent(any(ChatDeleteEvent.class));
+
         String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
         assertThat(member.getEmail()).isEqualTo(deactivate);
         assertThat(member.getPassword()).isEqualTo(deactivate);
@@ -1474,6 +1481,8 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
+
         String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
         assertThat(member.getEmail()).isEqualTo(deactivate);
         assertThat(member.getPassword()).isEqualTo(deactivate);
@@ -1516,6 +1525,8 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+        verify(publisher).publishEvent(any(ChatDeleteEvent.class));
+
         String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
         assertThat(member.getEmail()).isEqualTo(deactivate);
         assertThat(member.getPassword()).isEqualTo(deactivate);
@@ -1550,6 +1561,8 @@ public class MemberServiceTest {
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
+
         String deactivate = DeactivateValue.DEACTIVATE.generate(member.getMemberId());
         assertThat(member.getEmail()).isEqualTo(deactivate);
         assertThat(member.getPassword()).isEqualTo(deactivate);
@@ -1574,6 +1587,8 @@ public class MemberServiceTest {
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
 
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
+
     }
 
     @Test
@@ -1595,6 +1610,7 @@ public class MemberServiceTest {
                 () -> memberService.deactivateMember(1L, ACCESS_TOKEN, request));
 
         // then
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.SOCIAL_MEMBER_DEACTIVATE_NOT_ALLOWED);
 
     }
@@ -1618,6 +1634,7 @@ public class MemberServiceTest {
                 () -> memberService.deactivateMember(1L, ACCESS_TOKEN, request));
 
         // then
+        verify(publisher, never()).publishEvent(any(ChatDeleteEvent.class));
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.INCORRECT_PASSWORD);
     }
 

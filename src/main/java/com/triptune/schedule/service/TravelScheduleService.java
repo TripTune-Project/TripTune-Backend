@@ -1,5 +1,6 @@
 package com.triptune.schedule.service;
 
+import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.global.s3.S3ObjectManager;
 import com.triptune.member.entity.Member;
@@ -48,7 +49,6 @@ public class TravelScheduleService {
     private final TravelRouteRepository travelRouteRepository;
     private final TravelAttendeeRepository travelAttendeeRepository;
     private final TravelPlaceRepository travelPlaceRepository;
-    private final ChatMessageRepository chatMessageRepository;
     private final S3ObjectManager s3ObjectManager;
     private final ApplicationEventPublisher publisher;
 
@@ -236,7 +236,8 @@ public class TravelScheduleService {
         travelAttendeeRepository.deleteAllByScheduleId(scheduleId);
         travelRouteRepository.deleteAllByScheduleId(scheduleId);
         travelScheduleRepository.deleteByScheduleId(scheduleId);
-        chatMessageRepository.deleteAllByScheduleId(scheduleId);
+
+        publisher.publishEvent(new ChatDeleteEvent(List.of(scheduleId)));
     }
 
     private TravelAttendee getAttendee(Long scheduleId, Long memberId) {
