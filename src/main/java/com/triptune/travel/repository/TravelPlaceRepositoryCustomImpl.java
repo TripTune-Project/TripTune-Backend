@@ -41,7 +41,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
     @Override
     public Page<PlaceDistanceQueryDto> findNearByTravelPlaces(Pageable pageable, PlaceLocationRequest locationRequest, int radius) {
-        NumberExpression<Double> haversineExpression = getHaversineFormula(locationRequest.getLatitude(), locationRequest.getLongitude());
+        NumberExpression<Double> haversineExpression = getDistanceExpression(locationRequest.getLatitude(), locationRequest.getLongitude());
 
         BooleanExpression loeCondition = haversineExpression.loe(radius);
 
@@ -72,7 +72,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         String keyword = searchRequest.getKeyword();
         BooleanExpression keywordCondition = keywordContains(keyword);
 
-        NumberExpression<Double> haversineExpression = getHaversineFormula(searchRequest.getLatitude(), searchRequest.getLongitude());
+        NumberExpression<Double> haversineExpression = getDistanceExpression(searchRequest.getLatitude(), searchRequest.getLongitude());
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
                 .select(selectPlaceDistance(haversineExpression))
@@ -141,7 +141,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         double jungGuLatDeg = 37.56397;
         double jungGuLongDeg = 126.997688;
 
-        NumberExpression<Double> haversineExpression = getHaversineFormula(jungGuLatDeg, jungGuLongDeg);
+        NumberExpression<Double> haversineExpression = getDistanceExpression(jungGuLatDeg, jungGuLongDeg);
 
         List<PlaceQueryDto> content = jpaQueryFactory
                 .select(selectPlace())
@@ -218,11 +218,11 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
 
-    private NumberExpression<Double> getHaversineFormula(double latDeg, double lonDeg){
+    private NumberExpression<Double> getDistanceExpression(double latDeg, double lonDeg) {
         double earthRadius = 6371.0;
 
         // haversine 공식을 적용하여 거리 계산
-        return acos(
+        NumberExpression<Double> cosValue =
                 sin(radians(constant(latDeg)))
                         .multiply(sin(radians(travelPlace.latitude)))
                         .add(
@@ -230,8 +230,12 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                                         .multiply(cos(radians(travelPlace.latitude)))
                                         .multiply(cos(radians(constant(lonDeg))
                                                 .subtract(radians(travelPlace.longitude))))
-                        )
-        ).multiply(earthRadius);
+                        );
+
+        NumberExpression<Double> clamped = Expressions.numberTemplate(
+                Double.class, "least(1.0, greatest(-1.0, {0}))", cosValue);
+
+        return acos(clamped).multiply(earthRadius);
     }
 
 
