@@ -76,12 +76,7 @@ public class TravelScheduleService {
 
     public Page<ScheduleOverviewResponse> getEnableEditTravelSchedules(int page, Long memberId) {
         Pageable pageable = PageUtils.scheduleModalPageable(page);
-
-        return travelScheduleRepository.findEnableEditTravelSchedules(pageable, memberId)
-                .map(schedule -> {
-                    String authorNickname = travelAttendeeRepository.findAuthorNicknameByScheduleId(schedule.getScheduleId());
-                    return ScheduleOverviewResponse.from(schedule, authorNickname);
-                });
+        return travelScheduleRepository.findEnableEditTravelSchedules(pageable, memberId);
     }
 
 

@@ -12,6 +12,8 @@ import com.triptune.attendee.entity.QTravelAttendee;
 import com.triptune.attendee.enums.AttendeePermission;
 import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.global.util.PageUtils;
+import com.triptune.member.entity.QMember;
+import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 import static com.triptune.attendee.entity.QTravelAttendee.travelAttendee;
+import static com.triptune.member.entity.QMember.member;
 import static com.triptune.route.entity.QTravelRoute.travelRoute;
 import static com.triptune.schedule.entity.QTravelSchedule.travelSchedule;
 import static com.triptune.travel.entity.QTravelImage.travelImage;
@@ -152,37 +155,33 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
 
     @Override
-    public Page<TravelSchedule> findEnableEditTravelSchedules(Pageable pageable, Long memberId) {
-        List<TravelSchedule> travelSchedules = jpaQueryFactory
-                .selectFrom(travelSchedule)
+    public Page<ScheduleOverviewResponse> findEnableEditTravelSchedules(Pageable pageable, Long memberId) {
+        QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
+        QMember authorMember = new QMember("authorMember");
+
+        List<ScheduleOverviewResponse> contents = jpaQueryFactory
+                .select(Projections.constructor(ScheduleOverviewResponse.class,
+                        travelSchedule.scheduleId,
+                        travelSchedule.scheduleName,
+                        travelSchedule.startDate,
+                        travelSchedule.endDate,
+                        authorMember.nickname,
+                        travelSchedule.routeVersion))
+                .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
+                .join(travelSchedule.travelAttendees, authorAttendee)
+                .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
+                .join(authorAttendee.member, authorMember)
                 .where(memberIdEq(memberId),
                         canEditPermission())
-                .orderBy(
-                        travelSchedule.updatedAt.desc(),
-                        travelSchedule.scheduleId.desc()
-                )
+                .orderBy(travelSchedule.updatedAt.desc(),
+                        travelSchedule.scheduleId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
         long totalElements = countTotalElements(memberIdEq(memberId), canEditPermission());
-        return PageUtils.createPage(travelSchedules, pageable, totalElements);
-    }
-
-
-    private ConstructorExpression<ScheduleInfoQueryDto> selectScheduleInfo(QTravelAttendee authorAttendee){
-        return Projections.constructor(ScheduleInfoQueryDto.class,
-                        travelSchedule.scheduleId,
-                        travelAttendee.role,
-                        travelSchedule.scheduleName,
-                        travelSchedule.startDate,
-                        travelSchedule.endDate,
-                        travelSchedule.createdAt,
-                        travelSchedule.updatedAt,
-                        findThumbnailS3ObjectKey(),
-                        authorAttendee.member.nickname,
-                        authorAttendee.member.profileImage.s3ObjectKey);
+        return PageUtils.createPage(contents, pageable, totalElements);
     }
 
 
@@ -199,16 +198,6 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     }
 
 
-    private OrderSpecifier<Integer> accuracyOrder(String keyword){
-        return new CaseBuilder()
-                .when(travelSchedule.scheduleName.eq(keyword)).then(0)
-                .when(travelSchedule.scheduleName.startsWith(keyword)).then(1)
-                .when(travelSchedule.scheduleName.endsWith(keyword)).then(2)
-                .when(travelSchedule.scheduleName.contains(keyword)).then(3)
-                .otherwise(4)
-                .asc();
-    }
-
 
     private Long countTotalElements(BooleanExpression... conditions){
         return jpaQueryFactory
@@ -217,6 +206,21 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .where(conditions)
                 .fetchOne();
+    }
+
+
+    private ConstructorExpression<ScheduleInfoQueryDto> selectScheduleInfo(QTravelAttendee authorAttendee){
+        return Projections.constructor(ScheduleInfoQueryDto.class,
+                travelSchedule.scheduleId,
+                travelAttendee.role,
+                travelSchedule.scheduleName,
+                travelSchedule.startDate,
+                travelSchedule.endDate,
+                travelSchedule.createdAt,
+                travelSchedule.updatedAt,
+                findThumbnailS3ObjectKey(),
+                authorAttendee.member.nickname,
+                authorAttendee.member.profileImage.s3ObjectKey);
     }
 
 
@@ -241,5 +245,17 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     private BooleanExpression scheduleNameContains(String keyword){
         return travelSchedule.scheduleName.contains(keyword);
     }
+
+
+    private OrderSpecifier<Integer> accuracyOrder(String keyword){
+        return new CaseBuilder()
+                .when(travelSchedule.scheduleName.eq(keyword)).then(0)
+                .when(travelSchedule.scheduleName.startsWith(keyword)).then(1)
+                .when(travelSchedule.scheduleName.endsWith(keyword)).then(2)
+                .when(travelSchedule.scheduleName.contains(keyword)).then(3)
+                .otherwise(4)
+                .asc();
+    }
+
 
 }

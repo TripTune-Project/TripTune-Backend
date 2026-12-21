@@ -13,6 +13,7 @@ import com.triptune.profile.repository.ProfileImageRepository;
 import com.triptune.route.repository.TravelRouteRepository;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.route.fixture.TravelRouteFixture;
+import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
 import com.triptune.schedule.fixture.TravelScheduleFixture;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
@@ -243,6 +244,47 @@ public class TravelScheduleRepositoryTest {
         assertThat(response.getContent().isEmpty()).isTrue();
 
     }
+
+
+    @Test
+    @DisplayName("수정 가능한 일정 목록 조회")
+    void findEnableEditTravelSchedules() {
+        // given
+        TravelSchedule schedule1 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트1"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule1, place1WithThumb, 1));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule1, placeWithoutThumb, 2));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule1, place2WithThumb, 3));
+
+        TravelSchedule schedule2 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트2"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule2, member2));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, CHAT));
+        travelRouteRepository.save(TravelRouteFixture.createRoute(schedule2, place2WithThumb, 1));
+
+        TravelSchedule schedule3 = travelScheduleRepository.save(TravelScheduleFixture.createSchedule("테스트3"));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule3, member1, EDIT));
+
+        Pageable pageable = PageUtils.schedulePageable(1);
+
+        // when
+        Page<ScheduleOverviewResponse> response = travelScheduleRepository.findEnableEditTravelSchedules(pageable, member1.getMemberId());
+
+        // then
+        assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(response.getContent())
+                .extracting(
+                        ScheduleOverviewResponse::getScheduleName,
+                        ScheduleOverviewResponse::getAuthor,
+                        ScheduleOverviewResponse::getRouteVersion)
+                .containsExactly(
+                        tuple(schedule3.getScheduleName(), member2.getNickname(), schedule1.getRouteVersion()),
+                        tuple(schedule1.getScheduleName(), member1.getNickname(), schedule2.getRouteVersion())
+                );
+
+    }
+
 
     @Test
     @DisplayName("전체 일정 갯수 조회")
