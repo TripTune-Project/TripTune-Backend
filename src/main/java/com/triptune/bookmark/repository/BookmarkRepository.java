@@ -13,7 +13,7 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long>, Bookm
 
     @Modifying
     @Query("DELETE FROM Bookmark b WHERE b.member.memberId = :memberId AND b.travelPlace.placeId = :placeId")
-    void deleteByMemberIdAndPlaceId(@Param("memberId") Long memberId, @Param("placeId") Long placeId);
+    int deleteByMemberIdAndPlaceId(@Param("memberId") Long memberId, @Param("placeId") Long placeId);
 
     @Modifying
     @Query("DELETE FROM Bookmark b WHERE b.member.memberId = :memberId")

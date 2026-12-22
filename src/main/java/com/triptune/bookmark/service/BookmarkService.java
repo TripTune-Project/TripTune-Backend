@@ -26,6 +26,7 @@ public class BookmarkService {
     private final TravelPlaceRepository travelPlaceRepository;
     private final BookmarkRepository bookmarkRepository;
 
+
     @Transactional
     public void createBookmark(Long memberId, BookmarkCreateRequest createRequest) {
         Member member = getMember(memberId);
@@ -49,11 +50,10 @@ public class BookmarkService {
 
     @Transactional
     public void deleteBookmark(Long memberId, Long placeId) {
-        if (!isExistBookmark(memberId, placeId)){
+        int deleted = bookmarkRepository.deleteByMemberIdAndPlaceId(memberId, placeId);
+        if(deleted == 0){
             throw new DataNotFoundException(ErrorCode.BOOKMARK_NOT_FOUND);
         }
-
-        bookmarkRepository.deleteByMemberIdAndPlaceId(memberId, placeId);
 
         int updated = travelPlaceRepository.decreaseBookmarkCnt(placeId);
         if (updated == 0){
@@ -66,9 +66,5 @@ public class BookmarkService {
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.PLACE_NOT_FOUND));
     }
 
-
-    private boolean isExistBookmark(Long memberId, Long placeId){
-        return bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(memberId, placeId);
-    }
 
 }
