@@ -95,7 +95,7 @@ class ChatMessageServiceTest {
         List<Member> members = new ArrayList<>(List.of(member1, member2, member3));
 
         when(chatMessageRepository.findAllByScheduleId(any(Pageable.class), anyLong())).thenReturn(chatPage);
-        when(memberRepository.findByIds(any())).thenReturn(members);
+        when(memberRepository.findByIdsWithProfileImage(any())).thenReturn(members);
         when(s3ObjectManager.generateS3ObjectUrl(member1.getProfileImage().getS3ObjectKey()))
                 .thenReturn(member1ProfileUrl);
         when(s3ObjectManager.generateS3ObjectUrl(member2.getProfileImage().getS3ObjectKey()))
@@ -167,7 +167,7 @@ class ChatMessageServiceTest {
         List<Member> members = new ArrayList<>(List.of(member1));
 
         when(chatMessageRepository.findAllByScheduleId(any(Pageable.class), anyLong())).thenReturn(chatPage);
-        when(memberRepository.findByIds(any())).thenReturn(members);
+        when(memberRepository.findByIdsWithProfileImage(any())).thenReturn(members);
         when(s3ObjectManager.generateS3ObjectUrl(anyString())).thenReturn(member1ProfileUrl);
 
         // when
@@ -217,7 +217,7 @@ class ChatMessageServiceTest {
         List<Member> members = new ArrayList<>(List.of(member1, member2, member3));
 
         when(chatMessageRepository.findAllByScheduleId(any(Pageable.class), anyLong())).thenReturn(chatPage);
-        when(memberRepository.findByIds(any())).thenReturn(members);
+        when(memberRepository.findByIdsWithProfileImage(any())).thenReturn(members);
         when(s3ObjectManager.generateS3ObjectUrl(member1.getProfileImage().getS3ObjectKey()))
                 .thenReturn(member1ProfileUrl);
         when(s3ObjectManager.generateS3ObjectUrl(member2.getProfileImage().getS3ObjectKey()))
@@ -273,7 +273,7 @@ class ChatMessageServiceTest {
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
-        verify(memberRepository, never()).findByIds(any());
+        verify(memberRepository, never()).findByIdsWithProfileImage(any());
     }
 
 

@@ -58,7 +58,7 @@ public class ChatMessageService {
             return Collections.emptyMap();
         }
 
-        List<Member> members = memberRepository.findByIds(memberIds);
+        List<Member> members = memberRepository.findByIdsWithProfileImage(memberIds);
         Map<Long, MemberProfileResponse> memberProfileMap = new HashMap<>();
 
         for (Member member : members) {

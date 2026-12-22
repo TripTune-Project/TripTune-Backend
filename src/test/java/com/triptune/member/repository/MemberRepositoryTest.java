@@ -65,7 +65,7 @@ class MemberRepositoryTest  {
         request.add(member2.getMemberId());
 
         // when
-        List<Member> response = memberRepository.findByIds(request);
+        List<Member> response = memberRepository.findByIdsWithProfileImage(request);
 
         // then
         assertThat(response.size()).isEqualTo(2);

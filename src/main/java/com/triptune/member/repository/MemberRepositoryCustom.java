@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.Set;
 
 public interface MemberRepositoryCustom {
-    List<Member> findByIds(Set<Long> memberIds);
+    List<Member> findByIdsWithProfileImage(Set<Long> memberIds);
 }

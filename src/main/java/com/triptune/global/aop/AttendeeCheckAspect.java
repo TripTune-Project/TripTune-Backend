@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class AttendeeCheckAspect {
 
-    private final TravelScheduleRepository travelScheduleRepository;
     private final TravelAttendeeRepository travelAttendeeRepository;
     private final HttpServletRequest httpServletRequest;
 
