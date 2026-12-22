@@ -159,14 +159,13 @@ public class BookmarkServiceTest  {
     @DisplayName("북마크 삭제")
     void deleteBookmark(){
         // given
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong()))
-                .thenReturn(true);
+        when(bookmarkRepository.deleteByMemberIdAndPlaceId(member.getMemberId(), place2.getPlaceId()))
+                .thenReturn(1);
 
         // when
         assertDoesNotThrow(() -> bookmarkService.deleteBookmark(member.getMemberId(), place2.getPlaceId()));
 
         // then
-        verify(bookmarkRepository).deleteByMemberIdAndPlaceId(member.getMemberId(), place2.getPlaceId());
         verify(travelPlaceRepository).decreaseBookmarkCnt(place2.getPlaceId());
     }
 
@@ -174,8 +173,8 @@ public class BookmarkServiceTest  {
     @DisplayName("북마크 삭제 시 북마크 데이터가 존재하지 않아 예외 발생")
     void deleteBookmark_bookmarkNotFound(){
         // given
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong()))
-                .thenReturn(false);
+        when(bookmarkRepository.deleteByMemberIdAndPlaceId(member.getMemberId(), place1.getPlaceId()))
+                .thenReturn(0);
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
