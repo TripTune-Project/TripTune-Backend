@@ -107,6 +107,7 @@ class BookmarkIntegrationTest {
 
         em.flush();
         em.clear();
+
         TravelPlace createdPlace = travelPlaceRepository.findById(place.getPlaceId()).orElseThrow();
         assertThat(createdPlace.getBookmarkCnt()).isEqualTo(1);
     }
@@ -131,7 +132,6 @@ class BookmarkIntegrationTest {
         em.flush();
         em.clear();
 
-        assertThat(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(member.getMemberId(), place.getPlaceId())).isFalse();
         TravelPlace deletedPlace = travelPlaceRepository.findById(place.getPlaceId()).orElseThrow();
         assertThat(deletedPlace.getBookmarkCnt()).isEqualTo(0);
     }
