@@ -18,6 +18,7 @@ import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
 import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,7 @@ public class TravelPlaceRepositoryTest {
     @Autowired private DistrictRepository districtRepository;
     @Autowired private TravelImageRepository travelImageRepository;
     @Autowired private ContentTypeRepository contentTypeRepository;
+    @Autowired private EntityManager em;
 
     private Country country;
     private City city;

@@ -74,6 +74,7 @@ class BookmarkControllerTest{
         verify(bookmarkService).createBookmark(anyLong(), any());
     }
 
+
     @ParameterizedTest
     @DisplayName("북마크 생성 시 1보다 작은 값 입력으로 400 반환")
     @ValueSource(longs = {0L, -1L, Long.MIN_VALUE})
@@ -106,27 +107,6 @@ class BookmarkControllerTest{
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("여행지 ID는 필수 입력 값입니다."));
 
-    }
-
-
-    @Test
-    @DisplayName("북마크 추가 시 이미 북마크로 등록되어 있어 409 반환")
-    void createBookmark_alreadyBookmarked() throws Exception{
-        // given
-        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(1L);
-
-        willThrow(new DataExistException(ErrorCode.ALREADY_EXISTED_BOOKMARK))
-                .given(bookmarkService)
-                .createBookmark(eq(member.getMemberId()), any(BookmarkCreateRequest.class));
-
-        // when, then
-        mockMvc.perform(post("/api/bookmarks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.ALREADY_EXISTED_BOOKMARK.getMessage()));
     }
 
 
@@ -169,6 +149,27 @@ class BookmarkControllerTest{
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value(ErrorCode.PLACE_NOT_FOUND.getMessage()));
     }
+
+    @Test
+    @DisplayName("북마크 추가 시 이미 북마크로 등록되어 있어 409 반환")
+    void createBookmark_alreadyBookmarked() throws Exception{
+        // given
+        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(1L);
+
+        willThrow(new DataExistException(ErrorCode.ALREADY_EXISTED_BOOKMARK))
+                .given(bookmarkService)
+                .createBookmark(eq(member.getMemberId()), any(BookmarkCreateRequest.class));
+
+        // when, then
+        mockMvc.perform(post("/api/bookmarks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(ErrorCode.ALREADY_EXISTED_BOOKMARK.getMessage()));
+    }
+
 
     @Test
     @DisplayName("북마크 삭제")

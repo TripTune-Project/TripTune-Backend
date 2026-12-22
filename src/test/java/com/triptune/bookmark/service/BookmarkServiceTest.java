@@ -1,5 +1,6 @@
 package com.triptune.bookmark.service;
 
+import com.triptune.bookmark.entity.Bookmark;
 import com.triptune.bookmark.fixture.BookmarkFixture;
 import com.triptune.bookmark.dto.request.BookmarkCreateRequest;
 import com.triptune.bookmark.repository.BookmarkRepository;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Optional;
 
@@ -53,15 +55,17 @@ public class BookmarkServiceTest  {
         ContentType contentType = ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS);
 
         ProfileImage profileImage = ProfileImageFixture.createProfileImage("memberImage");
-        member = MemberFixture.createNativeTypeMember("member@email.com", profileImage);
-        place1 = TravelPlaceFixture.createTravelPlace(
+        member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
+        place1 = TravelPlaceFixture.createTravelPlaceWithId(
+                1L,
                 country,
                 city,
                 district,
                 contentType,
                 "여행지1"
         );
-        place2 = TravelPlaceFixture.createTravelPlace(
+        place2 = TravelPlaceFixture.createTravelPlaceWithId(
+                2L,
                 country,
                 city,
                 district,
@@ -75,50 +79,32 @@ public class BookmarkServiceTest  {
     @DisplayName("북마크 추가")
     void createBookmark(){
         // given
-        Long travelPlace1Id = 1L;
-        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(travelPlace1Id);
+        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(place1.getPlaceId());
 
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(false);
-        when(memberRepository.findById(anyLong())).thenReturn(Optional.of(member));
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.of(place1));
-
-        // when
-        assertDoesNotThrow(() -> bookmarkService.createBookmark(1L, request));
-
-        // then
-        assertThat(place1.getBookmarkCnt()).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("북마크 추가 시 이미 북마크로 등록 되어 있어 예외 발생")
-    void createBookmark_alreadyBookmarked(){
-        // given
-        Long travelPlace1Id = 1L;
-        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(travelPlace1Id);
-
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(true);
+        when(memberRepository.findById(member.getMemberId()))
+                .thenReturn(Optional.of(member));
+        when(travelPlaceRepository.findById(place1.getPlaceId()))
+                .thenReturn(Optional.of(place1));
 
         // when
-        DataExistException fail = assertThrows(DataExistException.class,
-                () -> bookmarkService.createBookmark(1L, request));
+        assertDoesNotThrow(() -> bookmarkService.createBookmark(member.getMemberId(), request));
 
         // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ALREADY_EXISTED_BOOKMARK);
+        verify(bookmarkRepository).saveAndFlush(any(Bookmark.class));
     }
 
     @Test
     @DisplayName("북마크 추가 시 회원 데이터 없어 예외 발생")
     void createBookmark_memberNotFound(){
         // given
-        Long travelPlace1Id = 1L;
-        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(travelPlace1Id);
+        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(place1.getPlaceId());
 
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(false);
-        when(memberRepository.findById(anyLong())).thenReturn(Optional.empty());
+        when(memberRepository.findById(1004L))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> bookmarkService.createBookmark(1000L, request));
+                () -> bookmarkService.createBookmark(1004L, request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
@@ -128,21 +114,44 @@ public class BookmarkServiceTest  {
     @DisplayName("북마크 추가 시 여행지 데이터 없어 예외 발생")
     void createBookmark_placeNotFound(){
         // given
-        Long travelPlace1Id = 1L;
-        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(travelPlace1Id);
+        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(1004L);
 
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(false);
-        when(memberRepository.findById(anyLong())).thenReturn(Optional.of(member));
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.empty());
+        when(memberRepository.findById(member.getMemberId()))
+                .thenReturn(Optional.of(member));
+        when(travelPlaceRepository.findById(1004L))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> bookmarkService.createBookmark(1L, request));
+                () -> bookmarkService.createBookmark(member.getMemberId(), request));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.PLACE_NOT_FOUND);
 
     }
+
+    @Test
+    @DisplayName("북마크 추가 시 이미 북마크로 등록 되어 있어 예외 발생")
+    void createBookmark_alreadyBookmarked(){
+        // given
+        BookmarkCreateRequest request = BookmarkFixture.createBookmarkRequest(place1.getPlaceId());
+
+        when(memberRepository.findById(member.getMemberId()))
+                .thenReturn(Optional.of(member));
+        when(travelPlaceRepository.findById(place1.getPlaceId()))
+                .thenReturn(Optional.of(place1));
+        when(bookmarkRepository.saveAndFlush(any(Bookmark.class)))
+                .thenThrow(DataIntegrityViolationException.class);
+
+        // when
+        DataExistException fail = assertThrows(DataExistException.class,
+                () -> bookmarkService.createBookmark(member.getMemberId(), request));
+
+        // then
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ALREADY_EXISTED_BOOKMARK);
+    }
+
+
 
     @Test
     @DisplayName("북마크 삭제")

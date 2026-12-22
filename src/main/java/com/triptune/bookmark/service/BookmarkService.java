@@ -11,6 +11,7 @@ import com.triptune.member.repository.MemberRepository;
 import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.repository.TravelPlaceRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +26,17 @@ public class BookmarkService {
 
     @Transactional
     public void createBookmark(Long memberId, BookmarkCreateRequest createRequest) {
-        if (isExistBookmark(memberId, createRequest.getPlaceId())){
+        Member member = getMember(memberId);
+        TravelPlace place = getPlace(createRequest.getPlaceId());
+
+        try {
+            Bookmark bookmark = Bookmark.createBookmark(member, place);
+            bookmarkRepository.saveAndFlush(bookmark);
+        } catch (DataIntegrityViolationException e){
             throw new DataExistException(ErrorCode.ALREADY_EXISTED_BOOKMARK);
         }
 
-        Member member = getMember(memberId);
-        TravelPlace travelPlace = getPlace(createRequest.getPlaceId());
-
-        Bookmark bookmark = Bookmark.createBookmark(member, travelPlace);
-        bookmarkRepository.save(bookmark);
-
-        travelPlace.increaseBookmarkCnt();
+        place.increaseBookmarkCnt();
     }
 
 
