@@ -64,15 +64,16 @@ public class BookmarkServiceTest  {
                 contentType,
                 "여행지1"
         );
-        place2 = TravelPlaceFixture.createTravelPlaceWithId(
-                2L,
+
+        place2 = TravelPlaceFixture.createTravelPlaceWithIdAndBookmarkCnt(
+                1L,
                 country,
                 city,
                 district,
                 contentType,
-                "여행지2"
+                "여행지1",
+                1
         );
-
     }
 
     @Test
@@ -91,6 +92,7 @@ public class BookmarkServiceTest  {
 
         // then
         verify(bookmarkRepository).saveAndFlush(any(Bookmark.class));
+        verify(travelPlaceRepository).increaseBookmarkCnt(place1.getPlaceId());
     }
 
     @Test
@@ -148,57 +150,44 @@ public class BookmarkServiceTest  {
                 () -> bookmarkService.createBookmark(member.getMemberId(), request));
 
         // then
+        verify(travelPlaceRepository, never()).increaseBookmarkCnt(place1.getPlaceId());
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ALREADY_EXISTED_BOOKMARK);
     }
-
 
 
     @Test
     @DisplayName("북마크 삭제")
     void deleteBookmark(){
         // given
-        int beforeBookmarkCnt = place2.getBookmarkCnt();
-
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(true);
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.of(place2));
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong()))
+                .thenReturn(true);
 
         // when
-        assertDoesNotThrow(() -> bookmarkService.deleteBookmark(1L, 2L));
+        assertDoesNotThrow(() -> bookmarkService.deleteBookmark(member.getMemberId(), place2.getPlaceId()));
 
         // then
-        verify(bookmarkRepository).deleteByMemberIdAndPlaceId(anyLong(), anyLong());
-        assertThat(place2.getBookmarkCnt()).isEqualTo(beforeBookmarkCnt-1);
+        verify(bookmarkRepository).deleteByMemberIdAndPlaceId(member.getMemberId(), place2.getPlaceId());
+        verify(travelPlaceRepository).decreaseBookmarkCnt(place2.getPlaceId());
     }
 
     @Test
     @DisplayName("북마크 삭제 시 북마크 데이터가 존재하지 않아 예외 발생")
     void deleteBookmark_bookmarkNotFound(){
         // given
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(false);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong()))
+                .thenReturn(false);
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> bookmarkService.deleteBookmark(1L, 1L));
+                () -> bookmarkService.deleteBookmark(member.getMemberId(), place1.getPlaceId()));
 
         // then
         assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.BOOKMARK_NOT_FOUND);
+        verify(travelPlaceRepository, never()).decreaseBookmarkCnt(place1.getPlaceId());
 
     }
 
-    @Test
-    @DisplayName("북마크 삭제 시 여행지 데이터가 존재하지 않아 예외 발생")
-    void deleteBookmark_placeNotFound(){
-        // given
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(anyLong(), anyLong())).thenReturn(true);
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.empty());
 
-        // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> bookmarkService.deleteBookmark(1L, 1000L));
 
-        // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.PLACE_NOT_FOUND);
-
-    }
 
 }

@@ -741,4 +741,59 @@ public class TravelPlaceRepositoryTest {
         assertThat(response).isEmpty();
 
     }
+
+    @Test
+    @DisplayName("북마크 횟수 증가")
+    void increaseBookmarkCnt() {
+        // given
+        TravelPlace place = travelPlaceRepository.save(TravelPlaceFixture.createTravelPlace(country, city, junggu, attractionContentType, "테스트"));
+        int bookmarkCnt = place.getBookmarkCnt();
+
+        // when
+        travelPlaceRepository.increaseBookmarkCnt(place.getPlaceId());
+
+        // then
+        em.flush();
+        em.clear();
+
+        TravelPlace findPlace = travelPlaceRepository.findById(place.getPlaceId()).orElseThrow();
+        assertThat(findPlace.getBookmarkCnt()).isEqualTo(bookmarkCnt+1);
+    }
+
+    @Test
+    @DisplayName("북마크 횟수 감소")
+    void decreaseBookmarkCnt() {
+        // given
+        TravelPlace place = travelPlaceRepository.save(TravelPlaceFixture.createTravelPlace(country, city, junggu, attractionContentType, "테스트"));
+        travelPlaceRepository.increaseBookmarkCnt(place.getPlaceId());
+
+        // when
+        int updated = travelPlaceRepository.decreaseBookmarkCnt(place.getPlaceId());
+
+        // then
+        em.flush();
+        em.clear();
+
+        TravelPlace findPlace = travelPlaceRepository.findById(place.getPlaceId()).orElseThrow();
+        assertThat(findPlace.getBookmarkCnt()).isEqualTo(0);
+        assertThat(updated).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("북마크 횟수 감소 시 bookmarkCnt 값이 0 이하여서 실행 안된 경우")
+    void decreaseBookmarkCnt_lessThanZero() {
+        // given
+        TravelPlace place = travelPlaceRepository.save(TravelPlaceFixture.createTravelPlace(country, city, junggu, attractionContentType, "테스트"));
+
+        // when
+        int updated = travelPlaceRepository.decreaseBookmarkCnt(place.getPlaceId());
+
+        // then
+        em.flush();
+        em.clear();
+
+        TravelPlace findPlace = travelPlaceRepository.findById(place.getPlaceId()).orElseThrow();
+        assertThat(findPlace.getBookmarkCnt()).isEqualTo(0);
+        assertThat(updated).isEqualTo(0);
+    }
 }
