@@ -18,11 +18,12 @@ public class MemberRepositoryCustomImpl implements MemberRepositoryCustom {
 
 
     @Override
-    public List<Member> findByIds(Set<Long> memberIds) {
+    public List<Member> findByIdsWithProfileImage(Set<Long> memberIds) {
         return jpaQueryFactory
                 .selectFrom(member)
-                .leftJoin(member.profileImage, profileImage)
+                .join(member.profileImage, profileImage)
                 .where(member.memberId.in(memberIds))
+                .fetchJoin()
                 .fetch();
     }
 
