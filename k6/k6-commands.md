@@ -50,3 +50,8 @@
 .\k6\scripts\travel\run-search-places-without-location-member.ps1
 ```
 
+
+### 6. Chat
+```powershell
+.\k6\scripts\chat\run-get-chats.ps1
+```
