@@ -12,10 +12,12 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long>, Bookm
     boolean existsByMember_MemberIdAndTravelPlace_PlaceId(Long memberId, Long placeId);
 
     @Modifying
-    @Query("delete from Bookmark b where b.member.memberId = :memberId and b.travelPlace.placeId = :placeId")
+    @Query("DELETE FROM Bookmark b WHERE b.member.memberId = :memberId AND b.travelPlace.placeId = :placeId")
     void deleteByMemberIdAndPlaceId(@Param("memberId") Long memberId, @Param("placeId") Long placeId);
 
     @Modifying
-    @Query("delete from Bookmark b where b.member.memberId = :memberId")
+    @Query("DELETE FROM Bookmark b WHERE b.member.memberId = :memberId")
     void deleteAllByMemberId(@Param("memberId") Long memberId);
+
+
 }

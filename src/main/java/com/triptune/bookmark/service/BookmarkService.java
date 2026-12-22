@@ -11,11 +11,13 @@ import com.triptune.member.repository.MemberRepository;
 import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.repository.TravelPlaceRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class BookmarkService {
@@ -36,7 +38,7 @@ public class BookmarkService {
             throw new DataExistException(ErrorCode.ALREADY_EXISTED_BOOKMARK);
         }
 
-        place.increaseBookmarkCnt();
+        travelPlaceRepository.increaseBookmarkCnt(place.getPlaceId());
     }
 
 
@@ -53,8 +55,10 @@ public class BookmarkService {
 
         bookmarkRepository.deleteByMemberIdAndPlaceId(memberId, placeId);
 
-        TravelPlace travelPlace = getPlace(placeId);
-        travelPlace.decreaseBookmarkCnt();
+        int updated = travelPlaceRepository.decreaseBookmarkCnt(placeId);
+        if (updated == 0){
+            log.error("북마크 횟수 불일치 memberId={}, placeId={}", memberId, placeId);
+        }
     }
 
     private TravelPlace getPlace(Long placeId){

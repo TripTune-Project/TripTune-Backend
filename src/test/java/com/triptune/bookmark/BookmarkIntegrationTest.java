@@ -120,7 +120,7 @@ class BookmarkIntegrationTest {
         SecurityTestUtils.mockAuthentication(member);
 
         bookmarkRepository.save(BookmarkFixture.createBookmark(member, place));
-        place.increaseBookmarkCnt();
+        travelPlaceRepository.increaseBookmarkCnt(place.getPlaceId());
 
         // when, then
         mockMvc.perform(delete("/api/bookmarks/{placeId}", place.getPlaceId()))

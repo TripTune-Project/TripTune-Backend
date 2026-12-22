@@ -152,6 +152,32 @@ public class TravelPlaceFixture {
         );
     }
 
+
+    // 북마크 횟수 지정
+    public static TravelPlace createTravelPlaceWithIdAndBookmarkCnt(Long placeId, Country country, City city, District district, ContentType contentType, String placeName, int bookmarkCnt){
+        TravelPlace travelPlace = TravelPlace.createTravelPlace(
+                country,
+                city,
+                district,
+                contentType,
+                placeName,
+                placeName + " 테스트 주소",
+                placeName + " 테스트 상세주소",
+                "09:00~18:00",
+                null,
+                null,
+                "www.test.com",
+                "010-0000-0000",
+                37.5,
+                127.0281573537,
+                placeName + " 상세설명",
+                bookmarkCnt
+        );
+
+        ReflectionTestUtils.setField(travelPlace, "placeId", placeId);
+        return travelPlace;
+    }
+
     public static PlaceLocationRequest createTravelLocationRequest(Double latitude, Double longitude){
         return PlaceLocationRequest.builder()
                 .latitude(latitude)

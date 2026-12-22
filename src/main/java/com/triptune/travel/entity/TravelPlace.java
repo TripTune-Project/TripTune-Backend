@@ -120,11 +120,4 @@ public class TravelPlace extends BaseTimeEntity {
         travelImages.add(travelImage);
     }
 
-    public void increaseBookmarkCnt() {
-        this.bookmarkCnt++;
-    }
-
-    public void decreaseBookmarkCnt(){
-        this.bookmarkCnt--;
-    }
 }
