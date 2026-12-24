@@ -30,4 +30,14 @@ public interface TravelRouteRepository extends JpaRepository<TravelRoute, Long>,
     @Modifying
     @Query("DELETE FROM TravelRoute r WHERE r.travelSchedule.scheduleId IN :authorScheduleIds")
     void deleteAllByScheduleIds(@Param("authorScheduleIds") List<Long> authorScheduleIds);
+
+    @Modifying
+    @Query("""
+        UPDATE TravelRoute r
+        SET r.routeOrder = r.routeOrder - 1
+        WHERE r.travelSchedule.scheduleId = :scheduleId
+            AND r.routeOrder > :deleteRouteOrder
+    """)
+    void decreaseOrderAfterOrder(@Param("scheduleId") Long scheduleId, @Param("deleteRouteOrder") int deleteRouteOrder);
+
 }

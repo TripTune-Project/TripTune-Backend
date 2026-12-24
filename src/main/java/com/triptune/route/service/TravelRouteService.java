@@ -149,11 +149,7 @@ public class TravelRouteService {
 
         int deleteRouteOrder = deleteRoute.getRouteOrder();
         travelRouteRepository.delete(deleteRoute);
-
-        List<TravelRoute> routes = travelRouteRepository.findRoutesAfterOrder(scheduleId, deleteRouteOrder);
-        for (TravelRoute route : routes) {
-            route.decreaseRouteOrder();
-        }
+        travelRouteRepository.decreaseOrderAfterOrder(scheduleId, deleteRouteOrder);
 
         publishRouteEvent(scheduleId, ROUTE_DELETED, newRouteVersion);
 

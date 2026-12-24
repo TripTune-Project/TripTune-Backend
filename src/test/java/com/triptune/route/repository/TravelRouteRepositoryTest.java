@@ -181,4 +181,33 @@ class TravelRouteRepositoryTest  {
         assertThat(routes3).isEmpty();
     }
 
+    @Test
+    @DisplayName("기준 여행 루트 순서 이후 여행 루트 순서 하나씩 감소")
+    void decreaseOrderAfterOrder() {
+        // given
+        TravelRoute route1 = travelRouteRepository.save(TravelRouteFixture.createRoute(schedule, place, 1));
+        TravelRoute route2 = travelRouteRepository.save(TravelRouteFixture.createRoute(schedule, place, 2));
+        TravelRoute route3 = travelRouteRepository.save(TravelRouteFixture.createRoute(schedule, place, 3));
+        TravelRoute route4 = travelRouteRepository.save(TravelRouteFixture.createRoute(schedule, place, 4));
+        TravelRoute route5 = travelRouteRepository.save(TravelRouteFixture.createRoute(schedule, place, 5));
+
+        // when
+        travelRouteRepository.decreaseOrderAfterOrder(schedule.getScheduleId(), 2);
+
+        // then
+        em.flush();
+        em.clear();
+
+        List<TravelRoute> routes = travelRouteRepository.findAll();
+        assertThat(routes)
+                .extracting(TravelRoute::getRouteId, TravelRoute::getRouteOrder)
+                .containsExactly(
+                        tuple(route1.getRouteId(), 1),
+                        tuple(route2.getRouteId(), 2),
+                        tuple(route3.getRouteId(), 2),
+                        tuple(route4.getRouteId(), 3),
+                        tuple(route5.getRouteId(), 4)
+                );
+    }
+
 }

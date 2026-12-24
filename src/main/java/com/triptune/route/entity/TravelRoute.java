@@ -54,7 +54,4 @@ public class TravelRoute extends BaseCreatedEntity {
         this.routeOrder = order;
     }
 
-    public void decreaseRouteOrder() {
-        this.routeOrder--;
-    }
 }
