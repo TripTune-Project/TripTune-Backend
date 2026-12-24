@@ -83,7 +83,7 @@ public class TravelPlaceService {
     }
 
     public PlaceDetailResponse getTravelPlaceDetails(Long placeId, Long memberId) {
-        TravelPlace travelPlace = getTravelPlaceById(placeId);
+        TravelPlace travelPlace = getTravelPlaceDetailById(placeId);
 
         boolean isBookmark = false;
 
@@ -100,8 +100,8 @@ public class TravelPlaceService {
         return PlaceDetailResponse.of(travelPlace, travelImageResponses, isBookmark);
     }
 
-    private TravelPlace getTravelPlaceById(Long placeId) {
-        return travelPlaceRepository.findById(placeId)
+    private TravelPlace getTravelPlaceDetailById(Long placeId) {
+        return travelPlaceRepository.findDetailById(placeId)
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.DATA_NOT_FOUND));
     }
 

@@ -110,10 +110,14 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5)).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId())).thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId())).thenReturn(false);
+        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
+                .thenReturn(true);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
+                .thenReturn(false);
 
 
         // when
@@ -147,7 +151,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5)).thenReturn(mockResponse);
+        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+                .thenReturn(mockResponse);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, member.getMemberId(), request);
@@ -190,8 +195,10 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5)).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
+        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, null, request);
@@ -222,7 +229,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5)).thenReturn(mockResponse);
+        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+                .thenReturn(mockResponse);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, null, request);
@@ -268,10 +276,14 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request)).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId())).thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId())).thenReturn(false);
+        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
+                .thenReturn(true);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
+                .thenReturn(false);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithLocation(1, 1L, request);
@@ -296,7 +308,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request)).thenReturn(mockResponse);
+        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+                .thenReturn(mockResponse);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithLocation(1, member.getMemberId(), request);
@@ -340,8 +353,10 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request)).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
+        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithLocation(1, null, request);
@@ -370,7 +385,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request)).thenReturn(mockResponse);
+        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+                .thenReturn(mockResponse);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithLocation(1, null, request);
@@ -417,10 +433,14 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword())).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId())).thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId())).thenReturn(false);
+        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
+                .thenReturn(true);
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
+                .thenReturn(false);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithoutLocation(1, 1L, request);
@@ -443,7 +463,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword())).thenReturn(mockResponse);
+        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+                .thenReturn(mockResponse);
 
 
         // when
@@ -488,9 +509,12 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword())).thenReturn(mockResponse);
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null)).thenReturn(null);
+        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
 
 
         // when
@@ -516,7 +540,8 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword())).thenReturn(mockResponse);
+        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+                .thenReturn(mockResponse);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithoutLocation(1, null, request);
@@ -539,8 +564,10 @@ public class TravelPlaceServiceTest {
         TravelImageFixture.createTravelImage(attractionPlace, "test1", true);
         TravelImageFixture.createTravelImage(attractionPlace, "test2", false);
 
-        when(travelPlaceRepository.findById(1L)).thenReturn(Optional.of(attractionPlace));
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, 1L)).thenReturn(true);
+        when(travelPlaceRepository.findDetailById(1L))
+                .thenReturn(Optional.of(attractionPlace));
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, 1L))
+                .thenReturn(true);
 
         // when
         PlaceDetailResponse response = travelPlaceService.getTravelPlaceDetails(1L, 1L);
@@ -568,7 +595,8 @@ public class TravelPlaceServiceTest {
         TravelImageFixture.createTravelImage(attractionPlace, "test1", true);
         TravelImageFixture.createTravelImage(attractionPlace, "test2", false);
 
-        when(travelPlaceRepository.findById(1L)).thenReturn(Optional.of(attractionPlace));
+        when(travelPlaceRepository.findDetailById(1L))
+                .thenReturn(Optional.of(attractionPlace));
 
         // when
         PlaceDetailResponse response = travelPlaceService.getTravelPlaceDetails(1L, null);
@@ -595,8 +623,10 @@ public class TravelPlaceServiceTest {
         );
         TravelImageFixture.createTravelImage(lodgingPlace, "test1", true);
 
-        when(travelPlaceRepository.findById(1L)).thenReturn(Optional.of(lodgingPlace));
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, 1L)).thenReturn(true);
+        when(travelPlaceRepository.findDetailById(1L))
+                .thenReturn(Optional.of(lodgingPlace));
+        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, 1L))
+                .thenReturn(true);
 
 
         // when
@@ -627,7 +657,8 @@ public class TravelPlaceServiceTest {
         );
         TravelImageFixture.createTravelImage(lodgingPlace, "test1", true);
 
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.of(lodgingPlace));
+        when(travelPlaceRepository.findDetailById(anyLong()))
+                .thenReturn(Optional.of(lodgingPlace));
 
 
         // when
@@ -649,7 +680,8 @@ public class TravelPlaceServiceTest {
     @DisplayName("여행지 상세 조회 시 데이터가 존재하지 않아 예외 발생")
     void getTravelDetails_placeNotFound(){
         // given
-        when(travelPlaceRepository.findById(anyLong())).thenReturn(Optional.empty());
+        when(travelPlaceRepository.findDetailById(1000L))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
@@ -692,7 +724,8 @@ public class TravelPlaceServiceTest {
 
         when(travelPlaceRepository.findNearbyTravelPlacesFromJungGu(any()))
                 .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
 
         // when
         Page<PlaceResponse> response = travelPlaceService.getTravelPlacesByJungGu(1);
@@ -757,7 +790,8 @@ public class TravelPlaceServiceTest {
 
         when(travelPlaceRepository.searchTravelPlaces(pageable, keyword))
                 .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
-        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey())).thenReturn(placeThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
 
         // when
         Page<PlaceResponse> response = travelPlaceService.searchTravelPlaces(1, keyword);
@@ -843,10 +877,14 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(gangnamPlace2, null)
         );
 
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.ALL)).thenReturn(mockResult);
-        when(s3ObjectManager.generateS3ObjectUrl(busanThumb.getS3ObjectKey())).thenReturn(busanThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(gangnam1Thumb.getS3ObjectKey())).thenReturn(gangnam1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null)).thenReturn(null);
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.ALL))
+                .thenReturn(mockResult);
+        when(s3ObjectManager.generateS3ObjectUrl(busanThumb.getS3ObjectKey()))
+                .thenReturn(busanThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(gangnam1Thumb.getS3ObjectKey()))
+                .thenReturn(gangnam1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.ALL);
@@ -894,9 +932,12 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(jeollaPlace1, jeolla1Thumb.getS3ObjectKey())
         );
 
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA)).thenReturn(mockResult);
-        when(s3ObjectManager.generateS3ObjectUrl(jeolla1Thumb.getS3ObjectKey())).thenReturn(jeolla1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null)).thenReturn(null);
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
+                .thenReturn(mockResult);
+        when(s3ObjectManager.generateS3ObjectUrl(jeolla1Thumb.getS3ObjectKey()))
+                .thenReturn(jeolla1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
@@ -914,7 +955,8 @@ public class TravelPlaceServiceTest {
     @DisplayName("인기 여행지 조회 시 데이터 없는 경우")
     void findPopularTravelPlacesByCity_empty(){
         // given
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA)).thenReturn(Collections.emptyList());
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
+                .thenReturn(Collections.emptyList());
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
@@ -978,10 +1020,14 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(lodgingPlace, null)
         );
 
-        when(travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ALL)).thenReturn(mockResult);
-        when(s3ObjectManager.generateS3ObjectUrl(sportsThumb.getS3ObjectKey())).thenReturn(sportsThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey())).thenReturn(attraction1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null)).thenReturn(null);
+        when(travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ALL))
+                .thenReturn(mockResult);
+        when(s3ObjectManager.generateS3ObjectUrl(sportsThumb.getS3ObjectKey()))
+                .thenReturn(sportsThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey()))
+                .thenReturn(attraction1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ThemeType.ALL);
@@ -1029,9 +1075,12 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(attractionPlace1, attraction1Thumb.getS3ObjectKey())
         );
 
-        when(travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ATTRACTIONS)).thenReturn(mockResult);
-        when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey())).thenReturn(attraction1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null)).thenReturn(null);
+        when(travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ATTRACTIONS))
+                .thenReturn(mockResult);
+        when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey()))
+                .thenReturn(attraction1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ThemeType.ATTRACTIONS);

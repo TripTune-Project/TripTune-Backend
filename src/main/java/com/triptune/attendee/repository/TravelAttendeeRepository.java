@@ -16,7 +16,6 @@ public interface TravelAttendeeRepository extends JpaRepository<TravelAttendee, 
     boolean existsByTravelSchedule_ScheduleIdAndMember_MemberId(Long scheduleId, Long memberId);
     Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndMember_MemberId(Long scheduleId, Long memberId);
     int countByTravelSchedule_ScheduleId(Long scheduleId);
-    Optional<TravelAttendee> findByTravelSchedule_ScheduleIdAndAttendeeId(Long scheduleId, Long attendeeId);
     List<TravelAttendee> findAllByTravelSchedule_ScheduleId(Long scheduleId);
 
 
