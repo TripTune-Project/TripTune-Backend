@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -69,18 +71,21 @@ public class TravelPlaceService {
 
 
     private void markBookmarkedTravelPlaces(List<PlaceDistanceResponse> placeResponses, Long memberId){
-        if (memberId != null){
-            placeResponses.forEach(placeResponse -> markBookmarkedPlace(memberId, placeResponse));
+        if(memberId == null) {
+            return;
         }
+
+        Set<Long> placeIds = placeResponses.stream()
+                        .map(PlaceDistanceResponse::getPlaceId)
+                        .collect(Collectors.toSet());
+
+        Set<Long> bookmarkedPlaceIds = bookmarkRepository.findBookmarkedPlaceIds(memberId, placeIds);
+
+        placeResponses.stream()
+                .filter(response -> bookmarkedPlaceIds.contains(response.getPlaceId()))
+                .forEach(PlaceDistanceResponse::updateBookmarkStatusTrue);
     }
 
-    private void markBookmarkedPlace(Long memberId, PlaceDistanceResponse placeResponse){
-        boolean isBookmark = bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(memberId, placeResponse.getPlaceId());
-
-        if (isBookmark){
-            placeResponse.updateBookmarkStatusTrue();
-        }
-    }
 
     public PlaceDetailResponse getTravelPlaceDetails(Long placeId, Long memberId) {
         TravelPlace travelPlace = getTravelPlaceDetailById(placeId);

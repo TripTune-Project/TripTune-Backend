@@ -34,9 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -110,14 +108,14 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
+
         when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
-                .thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
-                .thenReturn(false);
+        when(bookmarkRepository.findBookmarkedPlaceIds(eq(1L), any()))
+                .thenReturn(placeIds);
 
 
         // when
@@ -275,15 +273,14 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
         when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
-                .thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
-                .thenReturn(false);
+        when(bookmarkRepository.findBookmarkedPlaceIds(eq(1L), any()))
+                .thenReturn(placeIds);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithLocation(1, 1L, request);
@@ -432,15 +429,14 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
         when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithThumb.getPlaceId()))
-                .thenReturn(true);
-        when(bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(1L, placeWithoutThumb.getPlaceId()))
-                .thenReturn(false);
+        when(bookmarkRepository.findBookmarkedPlaceIds(eq(1L), any()))
+                .thenReturn(placeIds);
 
         // when
         Page<PlaceDistanceResponse> response = travelPlaceService.searchTravelPlacesWithoutLocation(1, 1L, request);
