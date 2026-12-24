@@ -19,7 +19,6 @@ import com.triptune.attendee.dto.response.AttendeeRemoveEventResponse;
 import com.triptune.attendee.exception.ConflictAttendeeException;
 import com.triptune.attendee.exception.ForbiddenAttendeeException;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
-import com.triptune.schedule.exception.ForbiddenScheduleException;
 import com.triptune.schedule.repository.TravelScheduleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -43,8 +42,8 @@ public class TravelAttendeeService {
     private final S3ObjectManager s3ObjectManager;
 
 
-    public List<AttendeeResponse> getAttendeesByScheduleId(Long scheduleId) {
-        List<TravelAttendee> attendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(scheduleId);
+    public List<AttendeeResponse> getAttendees(Long scheduleId) {
+        List<TravelAttendee> attendees = travelAttendeeRepository.findAllWithMemberAndProfileImage(scheduleId);
         List<AttendeeResponse> response = new ArrayList<>();
 
         for (TravelAttendee attendee : attendees) {
@@ -62,7 +61,7 @@ public class TravelAttendeeService {
         validateAuthor(scheduleId, requesterMemberId, ErrorCode.FORBIDDEN_SHARE_ATTENDEE);
 
         TravelSchedule schedule = getSchedule(scheduleId);
-        Member guest = getMember(attendeeRequest.getEmail());
+        Member guest = getMemberWithProfileImage(attendeeRequest.getEmail());
 
         validateAttendeeAlreadyExists(scheduleId, guest.getMemberId());
         validateAttendeeCount(scheduleId);
@@ -70,7 +69,7 @@ public class TravelAttendeeService {
         TravelAttendee attendee = TravelAttendee.createGuest(schedule, guest, attendeeRequest.getPermission());
         travelAttendeeRepository.save(attendee);
 
-        String profileUrl = getProfileUrl(guest.getMemberId());
+        String profileUrl = s3ObjectManager.generateS3ObjectUrl(guest.getProfileImage().getS3ObjectKey());
 
         publisher.publishEvent(ScheduleEvent.withNickname(
                 scheduleId,
@@ -88,22 +87,8 @@ public class TravelAttendeeService {
     }
 
 
-    private String getProfileUrl(Long memberId) {
-        String s3ObjectKey = profileImageRepository.findS3ObjectKeyByMemberId(memberId);
-        return s3ObjectManager.generateS3ObjectUrl(s3ObjectKey);
-    }
-
-    private void validateAttendeeCount(Long scheduleId){
-        int attendeeCnt = travelAttendeeRepository.countByTravelSchedule_ScheduleId(scheduleId);
-
-        if(attendeeCnt >= MAX_ATTENDEE_NUMBER){
-            throw new ConflictAttendeeException(ErrorCode.OVER_ATTENDEE_NUMBER);
-        }
-    }
-
-
-    private Member getMember(String email){
-        return memberRepository.findByEmail(email)
+    private Member getMemberWithProfileImage(String email){
+        return memberRepository.findByEmailWithProfileImage(email)
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
     }
 
@@ -116,6 +101,16 @@ public class TravelAttendeeService {
         }
     }
 
+
+    private void validateAttendeeCount(Long scheduleId){
+        int attendeeCnt = travelAttendeeRepository.countByTravelSchedule_ScheduleId(scheduleId);
+
+        if(attendeeCnt >= MAX_ATTENDEE_NUMBER){
+            throw new ConflictAttendeeException(ErrorCode.OVER_ATTENDEE_NUMBER);
+        }
+    }
+
+
     @Transactional
     public void updateAttendeePermission(AttendeePermissionRequest permissionRequest,
                                          Long scheduleId,
@@ -123,7 +118,7 @@ public class TravelAttendeeService {
                                          Long attendeeId) {
         validateAuthor(scheduleId, requesterMemberId, ErrorCode.FORBIDDEN_UPDATE_ATTENDEE_PERMISSION);
 
-        TravelAttendee attendee = getAttendeeByScheduleIdAndAttendeeId(scheduleId, attendeeId);
+        TravelAttendee attendee = getAttendeeByAttendeeId(scheduleId, attendeeId);
         validateNotAuthor(attendee, ErrorCode.FORBIDDEN_UPDATE_AUTHOR_PERMISSION);
 
         attendee.updatePermission(permissionRequest.getPermission());
@@ -141,7 +136,7 @@ public class TravelAttendeeService {
 
     @Transactional
     public void leaveAttendee(Long scheduleId, Long memberId) {
-        TravelAttendee attendee = getAttendeeByScheduleIdAndMemberId(scheduleId, memberId);
+        TravelAttendee attendee = getAttendeeByMemberId(scheduleId, memberId);
         validateNotAuthor(attendee, ErrorCode.FORBIDDEN_LEAVE_AUTHOR);
 
         Long attendeeId = attendee.getAttendeeId();
@@ -157,16 +152,18 @@ public class TravelAttendeeService {
         );
     }
 
-    private TravelAttendee getAttendeeByScheduleIdAndMemberId(Long scheduleId, Long memberId) {
-        return travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(scheduleId, memberId)
+
+    private TravelAttendee getAttendeeByMemberId(Long scheduleId, Long memberId) {
+        return travelAttendeeRepository.findWithMemberByScheduleIdAndMemberId(scheduleId, memberId)
                 .orElseThrow(() -> new ForbiddenAttendeeException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
     }
+
 
     @Transactional
     public void removeAttendee(Long scheduleId, Long requesterMemberId, Long attendeeId) {
         validateAuthor(scheduleId, requesterMemberId, ErrorCode.FORBIDDEN_REMOVE_ATTENDEE);
 
-        TravelAttendee attendee = getAttendeeByScheduleIdAndAttendeeId(scheduleId, attendeeId);
+        TravelAttendee attendee = getAttendeeByAttendeeId(scheduleId, attendeeId);
         validateNotAuthor(attendee, ErrorCode.FORBIDDEN_LEAVE_AUTHOR);
 
         String nickname = attendee.getMember().getNickname();
@@ -197,9 +194,10 @@ public class TravelAttendeeService {
         }
     }
 
-    private TravelAttendee getAttendeeByScheduleIdAndAttendeeId(Long scheduleId, Long attendeeId) {
-        return travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(scheduleId, attendeeId)
-                .orElseThrow(() -> new DataNotFoundException(ErrorCode.ATTENDEE_NOT_FOUND));
+    private TravelAttendee getAttendeeByAttendeeId(Long scheduleId, Long attendeeId){
+        return travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(attendeeId, scheduleId)
+                .orElseThrow(() -> new ForbiddenAttendeeException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
+
     }
 
 }

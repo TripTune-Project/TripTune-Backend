@@ -27,7 +27,7 @@ public class TravelAttendeeController {
     @GetMapping
     @Operation(summary = "일정 참석자 조회", description = "일정 참석자를 조회합니다.")
     public ApiResponse<List<AttendeeResponse>> getAttendees(@PathVariable(name = "scheduleId") Long scheduleId){
-        List<AttendeeResponse> response = travelAttendeeService.getAttendeesByScheduleId(scheduleId);
+        List<AttendeeResponse> response = travelAttendeeService.getAttendees(scheduleId);
 
         return ApiResponse.dataResponse(response);
     }
