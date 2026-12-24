@@ -92,7 +92,7 @@ public class TravelAttendeeControllerTest {
 
         SecurityTestUtils.mockAuthentication(member1);
 
-        given(travelAttendeeService.getAttendeesByScheduleId(eq(schedule.getScheduleId())))
+        given(travelAttendeeService.getAttendees(eq(schedule.getScheduleId())))
                 .willReturn(response);
 
         // when, then

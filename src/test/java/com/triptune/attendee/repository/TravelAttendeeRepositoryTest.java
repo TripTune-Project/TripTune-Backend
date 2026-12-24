@@ -95,13 +95,13 @@ public class TravelAttendeeRepositoryTest {
 
     @Test
     @DisplayName("일정 id 기준으로 참석자들 조회")
-    void findAllByScheduleId(){
+    void findAllWithMemberAndProfileImage(){
         // given
         TravelAttendee attendee1 = travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
         TravelAttendee attendee2 = travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule1, member2, READ));
 
         // when
-        List<TravelAttendee> response = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> response = travelAttendeeRepository.findAllWithMemberAndProfileImage(schedule1.getScheduleId());
 
         // then
         assertThat(response.get(0).getTravelSchedule().getScheduleId()).isEqualTo(schedule1.getScheduleId());

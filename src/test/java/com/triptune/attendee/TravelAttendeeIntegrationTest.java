@@ -167,7 +167,7 @@ public class TravelAttendeeIntegrationTest {
         em.flush();
         em.clear();
 
-        List<TravelAttendee> travelAttendees = travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule1.getScheduleId());
+        List<TravelAttendee> travelAttendees = travelAttendeeRepository.findAll();
         assertThat(travelAttendees).hasSize(3);
 
         TravelAttendee createdAttendee = travelAttendees.stream()
@@ -408,9 +408,9 @@ public class TravelAttendeeIntegrationTest {
         mockMvc.perform(delete("/api/schedules/{scheduleId}/attendees/{attendeeId}",
                         schedule1.getScheduleId(), guest.getAttendeeId()))
                 .andDo(print())
-                .andExpect(status().isNotFound())
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.ATTENDEE_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.message").value(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE.getMessage()));
     }
 
 

@@ -86,14 +86,14 @@ public class TravelAttendeeServiceTest {
 
     @Test
     @DisplayName("일정 참석자 조회")
-    void getAttendeesByScheduleId(){
+    void getAttendees(){
         // given
         List<TravelAttendee> travelAttendees = List.of(
                 TravelAttendeeFixture.createAuthorAttendee(schedule, member1),
                 TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ)
         );
 
-        when(travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
+        when(travelAttendeeRepository.findAllWithMemberAndProfileImage(schedule.getScheduleId()))
                 .thenReturn(travelAttendees);
         when(s3ObjectManager.generateS3ObjectUrl(member1.getProfileImage().getS3ObjectKey()))
                 .thenReturn(member1ProfileUrl);
@@ -101,7 +101,7 @@ public class TravelAttendeeServiceTest {
                 .thenReturn(member2ProfileUrl);
 
         // when
-        List<AttendeeResponse> response = travelAttendeeService.getAttendeesByScheduleId(schedule.getScheduleId());
+        List<AttendeeResponse> response = travelAttendeeService.getAttendees(schedule.getScheduleId());
 
         // then
         assertThat(response.size()).isEqualTo(2);
@@ -127,13 +127,13 @@ public class TravelAttendeeServiceTest {
 
     @Test
     @DisplayName("일정 참석자 조회 시 데이터 없는 경우")
-    void getAttendeesByScheduleId_emptyResult(){
+    void getAttendees_emptyResult(){
         // given
-        when(travelAttendeeRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId()))
+        when(travelAttendeeRepository.findAllWithMemberAndProfileImage(schedule.getScheduleId()))
                 .thenReturn(Collections.emptyList());
 
         // when
-        List<AttendeeResponse> response = travelAttendeeService.getAttendeesByScheduleId(schedule.getScheduleId());
+        List<AttendeeResponse> response = travelAttendeeService.getAttendees(schedule.getScheduleId());
 
         // then
         assertThat(response.size()).isEqualTo(0);
@@ -161,7 +161,7 @@ public class TravelAttendeeServiceTest {
                 .thenReturn(4);
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(memberRepository.findByEmail(request.getEmail()))
+        when(memberRepository.findByEmailWithProfileImage(request.getEmail()))
                 .thenReturn(Optional.of(newMember));
         when(travelAttendeeRepository.existsByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), newMember.getMemberId()))
                 .thenReturn(false);
@@ -279,7 +279,7 @@ public class TravelAttendeeServiceTest {
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(anyLong()))
                 .thenReturn(Optional.of(schedule));
-        when(memberRepository.findByEmail(request.getEmail()))
+        when(memberRepository.findByEmailWithProfileImage(request.getEmail()))
                 .thenReturn(Optional.empty());
 
         // when, then
@@ -309,7 +309,7 @@ public class TravelAttendeeServiceTest {
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(memberRepository.findByEmail(request.getEmail()))
+        when(memberRepository.findByEmailWithProfileImage(request.getEmail()))
                 .thenReturn(Optional.of(member2));
         when(travelAttendeeRepository.existsByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
                 .thenReturn(true);
@@ -342,7 +342,7 @@ public class TravelAttendeeServiceTest {
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(memberRepository.findByEmail(request.getEmail()))
+        when(memberRepository.findByEmailWithProfileImage(request.getEmail()))
                 .thenReturn(Optional.of(member2));
         when(travelAttendeeRepository.existsByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
                 .thenReturn(false);
@@ -374,7 +374,7 @@ public class TravelAttendeeServiceTest {
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), guest.getAttendeeId()))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(schedule.getScheduleId(), guest.getAttendeeId()))
                 .thenReturn(Optional.of(guest));
 
         // when
@@ -453,11 +453,11 @@ public class TravelAttendeeServiceTest {
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), 1004L))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(1004L, schedule.getScheduleId()))
                 .thenReturn(Optional.empty());
 
         // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
+        ForbiddenAttendeeException fail = assertThrows(ForbiddenAttendeeException.class,
                 () -> travelAttendeeService.updateAttendeePermission(
                         request,
                         schedule.getScheduleId(),
@@ -467,7 +467,7 @@ public class TravelAttendeeServiceTest {
         );
 
         // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ATTENDEE_NOT_FOUND);
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
         verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
@@ -481,7 +481,7 @@ public class TravelAttendeeServiceTest {
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), author.getAttendeeId()))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(schedule.getScheduleId(), author.getAttendeeId()))
                 .thenReturn(Optional.of(author));
 
         // when
@@ -507,7 +507,7 @@ public class TravelAttendeeServiceTest {
         // given
         TravelAttendee guest = TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ);
 
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
+        when(travelAttendeeRepository.findWithMemberByScheduleIdAndMemberId(schedule.getScheduleId(), member2.getMemberId()))
                 .thenReturn(Optional.of(guest));
 
         // when
@@ -523,7 +523,7 @@ public class TravelAttendeeServiceTest {
     @DisplayName("일정 나가기 요청 시 참가자 정보가 없어 예외 발생")
     void leaveAttendee_forbiddenAttendee(){
         // given
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), 1004L))
+        when(travelAttendeeRepository.findWithMemberByScheduleIdAndMemberId(schedule.getScheduleId(), 1004L))
                 .thenReturn(Optional.empty());
 
         // when
@@ -539,7 +539,7 @@ public class TravelAttendeeServiceTest {
     @DisplayName("일정 나가기 요청 시 요청자가 작성자여서 예외 발생")
     void leaveAttendee_forbiddenAuthor(){
         // given
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
+        when(travelAttendeeRepository.findWithMemberByScheduleIdAndMemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
 
         // when
@@ -559,7 +559,7 @@ public class TravelAttendeeServiceTest {
 
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), guest.getAttendeeId()))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(schedule.getScheduleId(), guest.getAttendeeId()))
                 .thenReturn(Optional.of(guest));
 
         // when, then
@@ -622,11 +622,11 @@ public class TravelAttendeeServiceTest {
         // given
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), 1004L))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(1004L, schedule.getScheduleId()))
                 .thenReturn(Optional.empty());
 
         // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
+        ForbiddenAttendeeException fail = assertThrows(ForbiddenAttendeeException.class,
                 () -> travelAttendeeService.removeAttendee(
                         schedule.getScheduleId(),
                         member1.getMemberId(),
@@ -634,7 +634,7 @@ public class TravelAttendeeServiceTest {
         );
 
         // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.ATTENDEE_NOT_FOUND);
+        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE);
         verify(publisher, never()).publishEvent(any(ScheduleEvent.class));
     }
 
@@ -645,7 +645,7 @@ public class TravelAttendeeServiceTest {
         // given
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
-        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndAttendeeId(schedule.getScheduleId(), author.getAttendeeId()))
+        when(travelAttendeeRepository.findWithMemberByAttendeeIdAndScheduleId(schedule.getScheduleId(), author.getAttendeeId()))
                 .thenReturn(Optional.of(author));
 
         // when

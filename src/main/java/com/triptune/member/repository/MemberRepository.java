@@ -18,6 +18,14 @@ public interface MemberRepository extends JpaRepository<Member, Long>, MemberRep
     @Query("""
         SELECT m
         FROM Member m
+        JOIN FETCH m.profileImage
+        WHERE m.email = :email
+    """)
+    Optional<Member> findByEmailWithProfileImage(@Param("email") String email);
+
+    @Query("""
+        SELECT m
+        FROM Member m
         LEFT JOIN FETCH m.socialMembers
         JOIN FETCH m.profileImage
         WHERE m.id = :memberId

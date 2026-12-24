@@ -20,11 +20,45 @@ public interface TravelAttendeeRepository extends JpaRepository<TravelAttendee, 
     List<TravelAttendee> findAllByTravelSchedule_ScheduleId(Long scheduleId);
 
 
+    @Query("""
+        SELECT a
+        FROM TravelAttendee a
+        JOIN FETCH a.member m
+        WHERE a.travelSchedule.scheduleId = :scheduleId
+            and m.memberId = :memberId
+    """)
+    Optional<TravelAttendee> findWithMemberByScheduleIdAndMemberId(@Param("scheduleId") Long scheduleId, @Param("memberId") Long memberId);
+
+    @Query("""
+        SELECT a
+        FROM TravelAttendee a
+        JOIN FETCH a.member m
+        WHERE a.attendeeId = :attendeeId
+            AND a.travelSchedule.scheduleId = :scheduleId
+    """)
+    Optional<TravelAttendee> findWithMemberByAttendeeIdAndScheduleId(@Param("attendeeId") Long attendeeId, @Param("scheduleId") Long scheduleId);
+
+
+    @Query("""
+        SELECT a
+        FROM TravelAttendee a
+        JOIN FETCH a.member m
+        JOIN FETCH m.profileImage
+        WHERE a.travelSchedule.scheduleId = :scheduleId
+    """)
+    List<TravelAttendee> findAllWithMemberAndProfileImage(@Param("scheduleId") Long scheduleId);
+
+
     @Modifying
     @Query("DELETE FROM TravelAttendee a WHERE a.travelSchedule.scheduleId = :scheduleId")
     void deleteAllByScheduleId(@Param("scheduleId") Long scheduleId);
 
-    @Query("SELECT a.travelSchedule.scheduleId FROM TravelAttendee a WHERE a.member.memberId = :memberId AND a.role = :role")
+    @Query("""
+        SELECT a.travelSchedule.scheduleId
+        FROM TravelAttendee a
+        WHERE a.member.memberId = :memberId
+            AND a.role = :role
+    """)
     List<Long> findScheduleIdsByMemberIdAndRole(@Param("memberId") Long memberId, @Param("role") AttendeeRole role);
 
     @Modifying
@@ -34,4 +68,6 @@ public interface TravelAttendeeRepository extends JpaRepository<TravelAttendee, 
     @Modifying
     @Query("DELETE FROM TravelAttendee a WHERE a.travelSchedule.scheduleId in :scheduleIds")
     void deleteAllByScheduleIdIn(@Param("scheduleIds") List<Long> scheduleIds);
+
+
 }
