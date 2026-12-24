@@ -35,7 +35,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -233,6 +235,33 @@ class BookmarkRepositoryTest {
         em.clear();
 
         assertThat(bookmarkRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("북마크 된 여행지 id 조회")
+    void findBookmarkedPlaceIds() {
+        // given
+        bookmarkRepository.save(BookmarkFixture.createBookmark(member, place1WithThumb));
+        bookmarkRepository.save(BookmarkFixture.createBookmark(member, place2WithThumb));
+        bookmarkRepository.save(BookmarkFixture.createBookmark(member, place3WithoutThumb));
+
+        Set<Long> placeIds = new HashSet<>(List.of(
+                place1WithThumb.getPlaceId(),
+                place2WithThumb.getPlaceId(),
+                place3WithoutThumb.getPlaceId())
+        );
+
+        // when
+        Set<Long> response = bookmarkRepository.findBookmarkedPlaceIds(member.getMemberId(), placeIds);
+
+        // then
+        assertThat(response)
+                .hasSize(3)
+                .contains(
+                        place1WithThumb.getPlaceId(),
+                        place2WithThumb.getPlaceId(),
+                        place3WithoutThumb.getPlaceId()
+                );
     }
 
 }

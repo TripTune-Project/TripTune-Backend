@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Set;
+
 @Repository
 public interface BookmarkRepository extends JpaRepository<Bookmark, Long>, BookmarkRepositoryCustom {
     boolean existsByMember_MemberIdAndTravelPlace_PlaceId(Long memberId, Long placeId);
@@ -20,4 +22,11 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long>, Bookm
     void deleteAllByMemberId(@Param("memberId") Long memberId);
 
 
+    @Query("""
+        SELECT b.travelPlace.placeId
+        FROM Bookmark b
+        WHERE b.member.memberId = :memberId
+            AND b.travelPlace.placeId in :placeIds
+    """)
+    Set<Long> findBookmarkedPlaceIds(@Param("memberId") Long memberId, @Param("placeIds") Set<Long> placeIds);
 }
