@@ -625,7 +625,10 @@ public class TravelRouteIntegrationTest {
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
                 .andExpect(jsonPath("$.data.routeVersion").value(routeVersion+1));
 
-        List<TravelRoute> routes = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId());
+        em.flush();
+        em.clear();
+
+        List<TravelRoute> routes = travelRouteRepository.findAll();
         assertThat(routes).hasSize(2);
         assertThat(routes).doesNotContain(route1);
         assertThat(routes)
@@ -661,7 +664,10 @@ public class TravelRouteIntegrationTest {
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
                 .andExpect(jsonPath("$.data.routeVersion").value(routeVersion+1));
 
-        List<TravelRoute> routes = travelRouteRepository.findAllByTravelSchedule_ScheduleId(schedule.getScheduleId());
+        em.flush();
+        em.clear();
+
+        List<TravelRoute> routes = travelRouteRepository.findAll();
         assertThat(routes).hasSize(2);
         assertThat(routes).doesNotContain(route2);
         assertThat(routes)

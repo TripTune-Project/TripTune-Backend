@@ -810,8 +810,6 @@ public class TravelRouteServiceTest {
         TravelRoute route2 = TravelRouteFixture.createRouteWithId(2L, schedule, place1WithThumb, 2);
         TravelRoute route3 = TravelRouteFixture.createRouteWithId(3L, schedule, place2WithThumb, 3);
 
-        List<TravelRoute> routes = new ArrayList<>(List.of(route2, route3));
-
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
@@ -820,8 +818,6 @@ public class TravelRouteServiceTest {
                 .thenReturn(Optional.of(route1));
         when(travelScheduleRepository.increaseRouteVersion(schedule.getScheduleId(), routeVersion))
                 .thenReturn(1);
-        when(travelRouteRepository.findRoutesAfterOrder(schedule.getScheduleId(), route1.getRouteOrder()))
-                .thenReturn(routes);
 
         // when
         RouteVersionResponse response = travelRouteService.deleteTravelRoute(
@@ -833,10 +829,10 @@ public class TravelRouteServiceTest {
 
         // then
         verify(travelRouteRepository).delete(route1);
-        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
-        assertThat(route2.getRouteOrder()).isEqualTo(1);
-        assertThat(route3.getRouteOrder()).isEqualTo(2);
         verify(publisher).publishEvent(any(ScheduleEvent.class));
+        verify(travelRouteRepository).decreaseOrderAfterOrder(schedule.getScheduleId(), route1.getRouteOrder());
+
+        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
     }
 
 
@@ -849,9 +845,6 @@ public class TravelRouteServiceTest {
         TravelRoute route2 = TravelRouteFixture.createRouteWithId(2L, schedule, place1WithThumb, 2);
         TravelRoute route3 = TravelRouteFixture.createRouteWithId(3L, schedule, place2WithThumb, 3);
 
-        List<TravelRoute> routes = new ArrayList<>(List.of(route3));
-
-
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
@@ -860,8 +853,6 @@ public class TravelRouteServiceTest {
                 .thenReturn(Optional.of(route2));
         when(travelScheduleRepository.increaseRouteVersion(schedule.getScheduleId(), routeVersion))
                 .thenReturn(1);
-        when(travelRouteRepository.findRoutesAfterOrder(schedule.getScheduleId(), route2.getRouteOrder()))
-                .thenReturn(routes);
 
         // when
         RouteVersionResponse response = travelRouteService.deleteTravelRoute(
@@ -873,10 +864,10 @@ public class TravelRouteServiceTest {
 
         // then
         verify(travelRouteRepository).delete(route2);
-        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
-        assertThat(route1.getRouteOrder()).isEqualTo(1);
-        assertThat(route3.getRouteOrder()).isEqualTo(2);
         verify(publisher).publishEvent(any(ScheduleEvent.class));
+        verify(travelRouteRepository).decreaseOrderAfterOrder(schedule.getScheduleId(), route2.getRouteOrder());
+
+        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
     }
 
 
@@ -889,9 +880,6 @@ public class TravelRouteServiceTest {
         TravelRoute route2 = TravelRouteFixture.createRouteWithId(2L, schedule, place1WithThumb, 2);
         TravelRoute route3 = TravelRouteFixture.createRouteWithId(3L, schedule, place2WithThumb, 3);
 
-        List<TravelRoute> routes = Collections.emptyList();
-
-
         when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member1.getMemberId()))
                 .thenReturn(Optional.of(author));
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
@@ -900,8 +888,6 @@ public class TravelRouteServiceTest {
                 .thenReturn(Optional.of(route3));
         when(travelScheduleRepository.increaseRouteVersion(schedule.getScheduleId(), routeVersion))
                 .thenReturn(1);
-        when(travelRouteRepository.findRoutesAfterOrder(schedule.getScheduleId(), route3.getRouteOrder()))
-                .thenReturn(routes);
 
         // when
         RouteVersionResponse response = travelRouteService.deleteTravelRoute(
@@ -913,10 +899,10 @@ public class TravelRouteServiceTest {
 
         // then
         verify(travelRouteRepository).delete(route3);
-        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
-        assertThat(route1.getRouteOrder()).isEqualTo(1);
-        assertThat(route2.getRouteOrder()).isEqualTo(2);
         verify(publisher).publishEvent(any(ScheduleEvent.class));
+        verify(travelRouteRepository).decreaseOrderAfterOrder(schedule.getScheduleId(), route3.getRouteOrder());
+
+        assertThat(response.getRouteVersion()).isEqualTo(routeVersion+1);
     }
 
 

@@ -9,6 +9,12 @@ spring:
     username: ${MYSQL_USERNAME}
     password: ${MYSQL_PASSWORD}
 
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+
   data:
     mongodb:
       uri: ${MONGODB_URI}
