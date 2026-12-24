@@ -852,7 +852,7 @@ public class TravelScheduleServiceTest {
     void updateTravelSchedule(){
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
-        TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
+        TravelAttendee author = TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
 
         int scheduleVersion = schedule.getScheduleVersion();
 
@@ -865,6 +865,8 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.updateSchedule(schedule.getScheduleId(), request.getScheduleName(), request.getStartDate(), request.getEndDate(), request.getScheduleVersion()))
                 .thenReturn(1);
 
@@ -883,7 +885,7 @@ public class TravelScheduleServiceTest {
 
     @Test
     @DisplayName("일정 수정 시 일정 데이터 없어 예외 발생")
-    void updateSchedule_Travel_scheduleNotFound(){
+    void updateTravelSchedule_scheduleNotFound(){
         // given
         ScheduleUpdateRequest request = TravelScheduleFixture.createScheduleUpdateRequest(
                 "수정 테스트",
@@ -892,7 +894,8 @@ public class TravelScheduleServiceTest {
                 3
         );
 
-        when(travelScheduleRepository.findById(anyLong())).thenReturn(Optional.empty());
+        when(travelScheduleRepository.findById(anyLong()))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
@@ -910,8 +913,8 @@ public class TravelScheduleServiceTest {
 
 
     @Test
-    @DisplayName("일정 수정 시 요청 회원에게 접근 권한이 없어 예외 발생")
-    void updateSchedule_forbiddenTravelTravelSchedule(){
+    @DisplayName("일정 수정 시 접근 권한이 없어 예외 발생")
+    void updateSchedule_forbiddenAttendee(){
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
@@ -925,6 +928,9 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), 1004L))
+                .thenReturn(Optional.empty());
+
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
@@ -947,7 +953,7 @@ public class TravelScheduleServiceTest {
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
 
         TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
-        TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ);
+        TravelAttendee guest = TravelAttendeeFixture.createGuestAttendee(schedule, member2, READ);
 
         ScheduleUpdateRequest request = TravelScheduleFixture.createScheduleUpdateRequest(
                 "수정 테스트",
@@ -958,6 +964,8 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), member2.getMemberId()))
+                .thenReturn(Optional.of(guest));
 
         // when
         ForbiddenScheduleException fail = assertThrows(ForbiddenScheduleException.class,
@@ -981,7 +989,7 @@ public class TravelScheduleServiceTest {
     void updateTravelSchedule_conflictScheduleVersion_byRequest(){
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
-        TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
+        TravelAttendee author = TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
 
         ScheduleUpdateRequest request = TravelScheduleFixture.createScheduleUpdateRequest(
                 "수정 테스트",
@@ -992,6 +1000,8 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
+                .thenReturn(Optional.of(author));
 
         // when
         ConflictScheduleVersionException fail = assertThrows(ConflictScheduleVersionException.class,
@@ -1018,7 +1028,7 @@ public class TravelScheduleServiceTest {
     void updateTravelSchedule_conflictScheduleVersion_bySQL(){
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
-        TravelAttendee.createAuthor(schedule, curMember);
+        TravelAttendee author = TravelAttendee.createAuthor(schedule, curMember);
 
         ScheduleUpdateRequest request = TravelScheduleFixture.createScheduleUpdateRequest(
                 "수정 테스트",
@@ -1029,6 +1039,8 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
+        when(travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(schedule.getScheduleId(), curMember.getMemberId()))
+                .thenReturn(Optional.of(author));
         when(travelScheduleRepository.updateSchedule(schedule.getScheduleId(), request.getScheduleName(), request.getStartDate(), request.getEndDate(), request.getScheduleVersion()))
                 .thenReturn(0);
 
