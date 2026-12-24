@@ -1,33 +1,30 @@
 package com.triptune.schedule.service;
 
+import com.triptune.attendee.entity.TravelAttendee;
+import com.triptune.attendee.repository.TravelAttendeeRepository;
+import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.chat.event.ChatDeleteEvent;
-import com.triptune.schedule.exception.ConflictScheduleVersionException;
+import com.triptune.global.exception.DataNotFoundException;
+import com.triptune.global.message.ErrorCode;
+import com.triptune.global.response.page.PageResponse;
+import com.triptune.global.response.page.SchedulePageResponse;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.util.PageUtils;
+import com.triptune.global.websocket.event.EventType;
+import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.member.entity.Member;
 import com.triptune.member.repository.MemberRepository;
 import com.triptune.route.repository.TravelRouteRepository;
-import com.triptune.schedule.dto.response.*;
-import com.triptune.global.websocket.event.ScheduleEvent;
-import com.triptune.global.websocket.event.EventType;
-import com.triptune.schedule.dto.response.ScheduleUpdateEventResponse;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
-import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.schedule.dto.request.ScheduleCreateRequest;
 import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
-import com.triptune.chat.entity.ChatMessage;
-import com.triptune.attendee.entity.TravelAttendee;
+import com.triptune.schedule.dto.response.*;
 import com.triptune.schedule.entity.TravelSchedule;
+import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
-import com.triptune.chat.repository.ChatMessageRepository;
-import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.schedule.repository.TravelScheduleRepository;
+import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.travel.dto.response.PlaceResponse;
 import com.triptune.travel.repository.TravelPlaceRepository;
-import com.triptune.global.message.ErrorCode;
-import com.triptune.global.exception.DataNotFoundException;
-import com.triptune.global.response.page.PageResponse;
-import com.triptune.global.response.page.SchedulePageResponse;
-import com.triptune.global.util.PageUtils;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -124,7 +121,7 @@ public class TravelScheduleService {
     @Transactional
     public ScheduleCreateResponse createTravelSchedule(ScheduleCreateRequest createRequest, Long memberId){
         Member member = memberRepository.findById(memberId)
-                .orElseThrow(() ->  new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));;
+                .orElseThrow(() ->  new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
 
         TravelSchedule schedule = TravelSchedule.createTravelSchedule(
                 createRequest.getScheduleName(),
@@ -160,7 +157,7 @@ public class TravelScheduleService {
     @Transactional
     public ScheduleUpdateResponse updateTravelSchedule(ScheduleUpdateRequest updateRequest, Long memberId, Long scheduleId) {
         TravelSchedule schedule = getSchedule(scheduleId);
-        TravelAttendee attendee = getAttendeeInfo(schedule, memberId);
+        TravelAttendee attendee = getAttendee(scheduleId, memberId);
 
         validateEditPermission(attendee);
         validateScheduleVersion(schedule, updateRequest.getScheduleVersion());
@@ -196,13 +193,6 @@ public class TravelScheduleService {
                 .orElseThrow(() -> new DataNotFoundException(ErrorCode.SCHEDULE_NOT_FOUND));
     }
 
-    private TravelAttendee getAttendeeInfo(TravelSchedule schedule, Long memberId){
-        return schedule.getTravelAttendees().stream()
-                .filter(attendee -> attendee.isSameMember(memberId))
-                .findFirst()
-                .orElseThrow(() -> new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
-
-    }
 
     private void validateEditPermission(TravelAttendee attendee){
         if (!attendee.getPermission().isEnableEdit()){
