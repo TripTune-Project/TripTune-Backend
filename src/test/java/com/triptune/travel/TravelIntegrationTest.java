@@ -42,7 +42,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -686,15 +686,19 @@ public class TravelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
-                .andExpect(jsonPath("$.data.length()").value(4))
-                .andExpect(jsonPath("$.data[0].placeName").value(attractionPlace3.getPlaceName()))
-                .andExpect(jsonPath("$.data[0].thumbnailUrl", nullValue()))
-                .andExpect(jsonPath("$.data[1].placeName").value(attractionPlace2.getPlaceName()))
-                .andExpect(jsonPath("$.data[1].thumbnailUrl", nullValue()))
-                .andExpect(jsonPath("$.data[2].placeName").value(attractionPlace1.getPlaceName()))
-                .andExpect(jsonPath("$.data[2].thumbnailUrl").value(attraction1ThumbUrl))
-                .andExpect(jsonPath("$.data[3].placeName").value(lodgingPlace.getPlaceName()))
-                .andExpect(jsonPath("$.data[3].thumbnailUrl").value(lodgingThumbUrl));
+                .andExpect(jsonPath("$.data", hasSize(4)))
+                .andExpect(jsonPath("$.data[*].placeName", containsInAnyOrder(
+                        attractionPlace1.getPlaceName(),
+                        attractionPlace2.getPlaceName(),
+                        attractionPlace3.getPlaceName(),
+                        lodgingPlace.getPlaceName()
+                )))
+                .andExpect(jsonPath("$.data[*].thumbnailUrl", containsInAnyOrder(
+                        attraction1ThumbUrl,
+                        lodgingThumbUrl,
+                        null,
+                        null
+                )));
 
     }
 

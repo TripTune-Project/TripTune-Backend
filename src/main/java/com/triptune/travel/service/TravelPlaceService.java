@@ -15,12 +15,14 @@ import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
 import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import com.triptune.travel.repository.dto.ThemePlaceRow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -138,8 +140,18 @@ public class TravelPlaceService {
     }
 
     public List<PlaceSimpleResponse> getRecommendTravelPlacesByTheme(ThemeType themeType) {
-        List<PlaceSimpleQueryDto> places = travelPlaceRepository.findRecommendTravelPlaces(themeType);
-        return toPlaceSimpleResponse(places);
+        List<Integer> apiContentTypeCodes = themeType.getApiContentTypeCodes();
+
+        List<ThemePlaceRow> rows = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
+        Collections.shuffle(rows);
+
+        return rows.stream()
+                .limit(20)
+                .map(place -> {
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+                    return PlaceSimpleResponse.of(place, thumbnailUrl);
+                }).toList();
+
     }
 
     private List<PlaceSimpleResponse> toPlaceSimpleResponse(List<PlaceSimpleQueryDto> places) {

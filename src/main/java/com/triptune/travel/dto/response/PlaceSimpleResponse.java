@@ -1,9 +1,11 @@
 package com.triptune.travel.dto.response;
 
 import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import com.triptune.travel.repository.dto.ThemePlaceRow;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.security.access.method.P;
 
 @Getter
 @NoArgsConstructor
@@ -29,6 +31,16 @@ public class PlaceSimpleResponse {
                 .address(simpleQueryDto.getAddress())
                 .detailAddress(simpleQueryDto.getDetailAddress())
                 .placeName(simpleQueryDto.getPlaceName())
+                .thumbnailUrl(thumbnailUrl)
+                .build();
+    }
+
+    public static PlaceSimpleResponse of(ThemePlaceRow row, String thumbnailUrl){
+        return PlaceSimpleResponse.builder()
+                .placeId(row.getPlaceId())
+                .address(row.getAddress())
+                .detailAddress(row.getDetailAddress())
+                .placeName(row.getPlaceName())
                 .thumbnailUrl(thumbnailUrl)
                 .build();
     }
