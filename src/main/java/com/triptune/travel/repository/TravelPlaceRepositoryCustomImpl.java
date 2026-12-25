@@ -169,7 +169,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         return jpaQueryFactory
                 .select(selectPlaceSimple())
                 .from(travelPlace)
-                .leftJoin(travelPlace.travelImages, travelImage)
+                .join(travelPlace.travelImages, travelImage)
                 .on(travelImage.isThumbnail.isTrue())
                 .where(travelPlace.city.cityName.in(cityType.getDbCityGrouping()))
                 .orderBy(

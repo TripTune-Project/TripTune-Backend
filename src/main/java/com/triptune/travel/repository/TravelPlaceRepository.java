@@ -44,7 +44,6 @@ public interface TravelPlaceRepository extends JpaRepository<TravelPlace, Long>,
     """)
     Optional<TravelPlace> findDetailById(@Param("placeId") Long placeId);
 
-
     @Query(value = """
         SELECT t.place_id AS placeId,
                t.address AS address,
@@ -62,10 +61,16 @@ public interface TravelPlaceRepository extends JpaRepository<TravelPlace, Long>,
               ON c.content_type_id = p.content_type_id
             WHERE p.bookmark_cnt BETWEEN 0 AND 50
               AND c.api_content_type_code IN (:apiContentTypeCodes)
+              AND EXISTS (
+                  SELECT 1
+                  FROM travel_image ti
+                  WHERE ti.place_id = p.place_id
+                    AND ti.is_thumbnail = true
+              )
         ) t
-        LEFT JOIN travel_image i
-               ON i.place_id = t.place_id
-              AND i.is_thumbnail = true
+        JOIN travel_image i
+          ON i.place_id = t.place_id
+         AND i.is_thumbnail = true
         WHERE t.theme_rank <= 20
     """, nativeQuery = true)
     List<ThemePlaceRow> findRecommendThemePlaces(@Param("apiContentTypeCodes") List<Integer> apiContentTypeCodes);

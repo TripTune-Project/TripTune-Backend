@@ -35,6 +35,7 @@ import java.util.List;
 import static com.triptune.travel.enums.ThemeType.*;
 import static com.triptune.travel.enums.ThemeType.FOOD;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 @DataJpaTest
 @Import({QuerydslConfig.class})
@@ -428,6 +429,8 @@ public class TravelPlaceRepositoryTest {
                         0
                 )
         );
+        TravelImage jungguThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(jungguPlace, "test1", true));
+
 
         City busan = cityRepository.save(CityFixture.createCity(country, "부산광역시"));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
@@ -461,15 +464,16 @@ public class TravelPlaceRepositoryTest {
         List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopularTravelPlaces(CityType.ALL);
 
         // then
-        assertThat(response.size()).isEqualTo(4);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jeollaPlace.getPlaceName());
-        assertThat(response.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(busanPlace.getPlaceName());
-        assertThat(response.get(1).getThumbnailS3ObjectKey()).isEqualTo(busanThumb.getS3ObjectKey());
-        assertThat(response.get(2).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(response.get(2).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
-        assertThat(response.get(3).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
-        assertThat(response.get(3).getThumbnailS3ObjectKey()).isNull();
+        assertThat(response).hasSize(3)
+                .extracting(
+                        PlaceSimpleQueryDto::getPlaceName,
+                        PlaceSimpleQueryDto::getThumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(busanPlace.getPlaceName(), busanThumb.getS3ObjectKey()),
+                        tuple(gangnamPlace.getPlaceName(), gangnamThumb.getS3ObjectKey()),
+                        tuple(jungguPlace.getPlaceName(), jungguThumb.getS3ObjectKey())
+                );
 
     }
 
@@ -528,16 +532,22 @@ public class TravelPlaceRepositoryTest {
                         2
                 )
         );
+        TravelImage jeolla2Thumbnail = travelImageRepository.save(TravelImageFixture.createTravelImage(jeollaPlace2, "부산이미지1", true));
+
 
         // when
         List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA);
 
         // then
-        assertThat(response.size()).isEqualTo(2);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jeollaPlace2.getPlaceName());
-        assertThat(response.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(jeollaPlace1.getPlaceName());
-        assertThat(response.get(1).getThumbnailS3ObjectKey()).isEqualTo(jeolla1Thumbnail.getS3ObjectKey());
+        assertThat(response).hasSize(2)
+                .extracting(
+                        PlaceSimpleQueryDto::getPlaceName,
+                        PlaceSimpleQueryDto::getThumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(jeollaPlace2.getPlaceName(), jeolla2Thumbnail.getS3ObjectKey()),
+                        tuple(jeollaPlace1.getPlaceName(), jeolla1Thumbnail.getS3ObjectKey())
+                );
 
     }
 
@@ -597,6 +607,8 @@ public class TravelPlaceRepositoryTest {
                         0
                 )
         );
+        TravelImage jungguPlaceThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(jungguPlace, "test1", true));
+
 
         City busan = cityRepository.save(CityFixture.createBusan(country));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
@@ -616,7 +628,7 @@ public class TravelPlaceRepositoryTest {
 
         City jeolla = cityRepository.save(CityFixture.createCity(country, "전라남도"));
         District jeollaDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "보성구"));
-        TravelPlace jeollaPlace = travelPlaceRepository.save(
+        travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
                         jeolla,
@@ -627,27 +639,20 @@ public class TravelPlaceRepositoryTest {
                 )
         );
 
-        List<Integer> apiContentTypeCodes = ALL.getApiContentTypeCodes();
 
         // when
-        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(ALL.getApiContentTypeCodes());
 
         // then
-        assertThat(response).hasSize(4)
-                .extracting(ThemePlaceRow::getPlaceName)
+        assertThat(response).hasSize(3)
+                .extracting(
+                        ThemePlaceRow::getPlaceName,
+                        ThemePlaceRow::getThumbnailS3ObjectKey
+                )
                 .containsExactlyInAnyOrder(
-                        jeollaPlace.getPlaceName(),
-                        busanPlace.getPlaceName(),
-                        gangnamPlace.getPlaceName(),
-                        jungguPlace.getPlaceName()
-                );
-
-        assertThat(response).extracting(ThemePlaceRow::getThumbnailS3ObjectKey)
-                .containsExactlyInAnyOrder(
-                        null,
-                        busanThumb.getS3ObjectKey(),
-                        gangnamThumb.getS3ObjectKey(),
-                        null
+                        tuple(busanPlace.getPlaceName(), busanThumb.getS3ObjectKey()),
+                        tuple(gangnamPlace.getPlaceName(), gangnamThumb.getS3ObjectKey()),
+                        tuple(jungguPlace.getPlaceName(), jungguPlaceThumb.getS3ObjectKey())
                 );
     }
 
@@ -665,7 +670,7 @@ public class TravelPlaceRepositoryTest {
                         0
                 )
         );
-        TravelImage gangnamThumbnail = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
+        TravelImage gangnamThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
         travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test2", false));
 
         travelPlaceRepository.save(
@@ -675,12 +680,13 @@ public class TravelPlaceRepositoryTest {
                         junggu,
                         sportsContentType,
                         "여행지2",
-                        1));
+                        1)
+        );
 
         City jeolla1 = cityRepository.save(CityFixture.createCity(country, "전북특별자치도"));
         District jeolla1District = districtRepository.save(DistrictFixture.createDistrict(jeolla1, "고창군"));
         ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(CULTURE));
-        TravelPlace jeollaPlace1 = travelPlaceRepository.save(
+        travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
                         jeolla1,
@@ -690,12 +696,10 @@ public class TravelPlaceRepositoryTest {
                         2
                 )
         );
-        travelImageRepository.save(TravelImageFixture.createTravelImage(jeollaPlace1, "부산이미지1", true));
-        travelImageRepository.save(TravelImageFixture.createTravelImage(jeollaPlace1, "부산이미지2", false));
 
         City jeolla2 = cityRepository.save(CityFixture.createCity(country, "전라남도"));
         District jeolla2District = districtRepository.save(DistrictFixture.createDistrict(jeolla2, "보성구"));
-        TravelPlace jellaPlace2 = travelPlaceRepository.save(
+        TravelPlace jeollaPlace2 = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
                         jeolla2,
@@ -705,24 +709,21 @@ public class TravelPlaceRepositoryTest {
                         3
                 )
         );
+        TravelImage jellaPlace2Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(jeollaPlace2, "부산이미지1", true));
 
-        List<Integer> apiContentTypeCodes = ATTRACTIONS.getApiContentTypeCodes();
 
         // when
-        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(ATTRACTIONS.getApiContentTypeCodes());
 
         // then
         assertThat(response).hasSize(2)
-                .extracting(ThemePlaceRow::getPlaceName)
+                .extracting(
+                        ThemePlaceRow::getPlaceName,
+                        ThemePlaceRow::getThumbnailS3ObjectKey
+                )
                 .containsExactlyInAnyOrder(
-                        jellaPlace2.getPlaceName(),
-                        gangnamPlace.getPlaceName()
-                );
-
-        assertThat(response).extracting(ThemePlaceRow::getThumbnailS3ObjectKey)
-                .containsExactlyInAnyOrder(
-                        null,
-                        gangnamThumbnail.getS3ObjectKey()
+                        tuple(jeollaPlace2.getPlaceName(), jellaPlace2Thumb.getS3ObjectKey()),
+                        tuple(gangnamPlace.getPlaceName(), gangnamThumb.getS3ObjectKey())
                 );
 
     }
