@@ -18,6 +18,7 @@ import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
 import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import com.triptune.travel.repository.dto.ThemePlaceRow;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +32,8 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 
+import static com.triptune.travel.enums.ThemeType.*;
+import static com.triptune.travel.enums.ThemeType.FOOD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
@@ -59,8 +62,8 @@ public class TravelPlaceRepositoryTest {
         city = cityRepository.save(CityFixture.createSeoul(country));
         gangnam = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
         junggu = districtRepository.save(DistrictFixture.createDistrict(city, "중구"));
-        attractionContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.ATTRACTIONS));
-        sportsContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.SPORTS));
+        attractionContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ATTRACTIONS));
+        sportsContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(SPORTS));
     }
 
 
@@ -569,7 +572,7 @@ public class TravelPlaceRepositoryTest {
 
     @Test
     @DisplayName("추천 테마 여행지 조회 - 전체")
-    void findRecommendTravelPlacesByTheme_ALL(){
+    void findRecommendThemePlaces_ALL(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
@@ -578,7 +581,7 @@ public class TravelPlaceRepositoryTest {
                         gangnam,
                         attractionContentType,
                         "여행지1",
-                        1
+                        10
                 )
         );
         TravelImage gangnamThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
@@ -597,7 +600,7 @@ public class TravelPlaceRepositoryTest {
 
         City busan = cityRepository.save(CityFixture.createBusan(country));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
-        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.CULTURE));
+        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(CULTURE));
         TravelPlace busanPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
@@ -605,7 +608,7 @@ public class TravelPlaceRepositoryTest {
                         busanDistrict,
                         cultureContentType,
                         "여행지3",
-                        2
+                        23
                 )
         );
         TravelImage busanThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(busanPlace, "부산이미지1", true));
@@ -620,28 +623,37 @@ public class TravelPlaceRepositoryTest {
                         jeollaDistrict,
                         attractionContentType,
                         "여행지4",
-                        3
+                        50
                 )
         );
 
+        List<Integer> apiContentTypeCodes = ALL.getApiContentTypeCodes();
+
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ALL);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
 
         // then
-        assertThat(response.size()).isEqualTo(4);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jeollaPlace.getPlaceName());
-        assertThat(response.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(busanPlace.getPlaceName());
-        assertThat(response.get(1).getThumbnailS3ObjectKey()).isEqualTo(busanThumb.getS3ObjectKey());
-        assertThat(response.get(2).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(response.get(2).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
-        assertThat(response.get(3).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
-        assertThat(response.get(3).getThumbnailS3ObjectKey()).isNull();
+        assertThat(response).hasSize(4)
+                .extracting(ThemePlaceRow::getPlaceName)
+                .containsExactlyInAnyOrder(
+                        jeollaPlace.getPlaceName(),
+                        busanPlace.getPlaceName(),
+                        gangnamPlace.getPlaceName(),
+                        jungguPlace.getPlaceName()
+                );
+
+        assertThat(response).extracting(ThemePlaceRow::getThumbnailS3ObjectKey)
+                .containsExactlyInAnyOrder(
+                        null,
+                        busanThumb.getS3ObjectKey(),
+                        gangnamThumb.getS3ObjectKey(),
+                        null
+                );
     }
 
     @Test
     @DisplayName("추천 테마 여행지 조회 - 관광지")
-    void findRecommendTravelPlacesByTheme_ATTRACTIONS(){
+    void findRecommendThemePlaces_ATTRACTIONS(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
@@ -667,7 +679,7 @@ public class TravelPlaceRepositoryTest {
 
         City jeolla1 = cityRepository.save(CityFixture.createCity(country, "전북특별자치도"));
         District jeolla1District = districtRepository.save(DistrictFixture.createDistrict(jeolla1, "고창군"));
-        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ThemeType.CULTURE));
+        ContentType cultureContentType = contentTypeRepository.save(ContentTypeFixture.createContentType(CULTURE));
         TravelPlace jeollaPlace1 = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
@@ -694,22 +706,31 @@ public class TravelPlaceRepositoryTest {
                 )
         );
 
+        List<Integer> apiContentTypeCodes = ATTRACTIONS.getApiContentTypeCodes();
+
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findRecommendTravelPlaces(ThemeType.ATTRACTIONS);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
 
         // then
-        assertThat(response.size()).isEqualTo(2);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jellaPlace2.getPlaceName());
-        assertThat(response.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(response.get(1).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumbnail.getS3ObjectKey());
+        assertThat(response).hasSize(2)
+                .extracting(ThemePlaceRow::getPlaceName)
+                .containsExactlyInAnyOrder(
+                        jellaPlace2.getPlaceName(),
+                        gangnamPlace.getPlaceName()
+                );
+
+        assertThat(response).extracting(ThemePlaceRow::getThumbnailS3ObjectKey)
+                .containsExactlyInAnyOrder(
+                        null,
+                        gangnamThumbnail.getS3ObjectKey()
+                );
 
     }
 
 
     @Test
     @DisplayName("추천 테마 여행지 조회 시 데이터 없는 경우")
-    void findRecommendTravelPlacesByTheme_empty(){
+    void findRecommendThemePlaces_empty(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -733,8 +754,11 @@ public class TravelPlaceRepositoryTest {
                 )
         );
 
+        List<Integer> apiContentTypeCodes = FOOD.getApiContentTypeCodes();
+
+
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findRecommendTravelPlaces(ThemeType.FOOD);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
 
         // then
         assertThat(response.size()).isEqualTo(0);

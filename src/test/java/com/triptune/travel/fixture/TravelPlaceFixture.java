@@ -8,6 +8,7 @@ import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
 import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import com.triptune.travel.repository.dto.ThemePlaceRow;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -241,6 +242,36 @@ public class TravelPlaceFixture {
                 .placeName(travelPlace.getPlaceName())
                 .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
                 .build();
+    }
+
+
+    public static ThemePlaceRow createThemePlaceRow(TravelPlace travelPlace, String thumbnailS3ObjectKey){
+        return new ThemePlaceRow() {
+            @Override
+            public Long getPlaceId() {
+                return travelPlace.getPlaceId();
+            }
+
+            @Override
+            public String getAddress() {
+                return travelPlace.getAddress();
+            }
+
+            @Override
+            public String getDetailAddress() {
+                return travelPlace.getDetailAddress();
+            }
+
+            @Override
+            public String getPlaceName() {
+                return travelPlace.getPlaceName();
+            }
+
+            @Override
+            public String getThumbnailS3ObjectKey() {
+                return thumbnailS3ObjectKey;
+            }
+        };
     }
 
 

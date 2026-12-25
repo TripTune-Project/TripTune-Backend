@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Getter
 @AllArgsConstructor
@@ -30,5 +31,12 @@ public enum ThemeType {
     }
 
 
+    public List<Integer> getApiContentTypeCodes() {
+        return Arrays.stream(values())
+                .filter(theme -> theme != ALL)
+                .filter(theme -> this == ALL || theme == this)
+                .map(ThemeType::getApiContentTypeCode)
+                .toList();
+    }
 
 }

@@ -20,5 +20,4 @@ public interface TravelPlaceRepositoryCustom {
     Page<PlaceQueryDto> searchTravelPlaces(Pageable pageable, String keyword);
     Page<PlaceQueryDto> findNearbyTravelPlacesFromJungGu(Pageable pageable);
     List<PlaceSimpleQueryDto> findPopularTravelPlaces(CityType cityType);
-    List<PlaceSimpleQueryDto> findRecommendTravelPlaces(ThemeType themeType);
 }

@@ -180,22 +180,6 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .fetch();
     }
 
-    @Override
-    public List<PlaceSimpleQueryDto> findRecommendTravelPlaces(ThemeType themeType) {
-        return jpaQueryFactory
-                .select(selectPlaceSimple())
-                .from(travelPlace)
-                .leftJoin(travelPlace.travelImages, travelImage)
-                .on(travelImage.isThumbnail.isTrue())
-                .where(themeTypeCondition(themeType))
-                .orderBy(
-                        travelPlace.bookmarkCnt.desc(),
-                        travelPlace.placeId.desc()
-                )
-                .limit(CAROUSEL_LIMIT)
-                .fetch();
-    }
-
 
     private JPQLQuery<String> findThumbnailS3ObjectKey(){
         return JPAExpressions
