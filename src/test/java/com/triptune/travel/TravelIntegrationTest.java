@@ -489,6 +489,8 @@ public class TravelIntegrationTest {
                         1
                 )
         );
+        TravelImage seongdongThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(seongdongPlace, "test1", true));
+        String seongdongThumbUrl = S3Fixture.createS3ObjectUrl(seongdongThumb.getS3ObjectKey());
 
         City busan = cityRepository.save(CityFixture.createBusan(country));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
@@ -508,7 +510,7 @@ public class TravelIntegrationTest {
 
         City jeolla = cityRepository.save(CityFixture.createCity(country, "전남광주통합특별시"));
         District jeollaDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "보성구"));
-        TravelPlace jeollaPlace = travelPlaceRepository.save(
+        travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
                         country,
                         jeolla,
@@ -526,15 +528,13 @@ public class TravelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
-                .andExpect(jsonPath("$.data.length()").value(4))
-                .andExpect(jsonPath("$.data[0].placeName").value(jeollaPlace.getPlaceName()))
-                .andExpect(jsonPath("$.data[0].thumbnailUrl", nullValue()))
-                .andExpect(jsonPath("$.data[1].placeName").value(busanPlace.getPlaceName()))
-                .andExpect(jsonPath("$.data[1].thumbnailUrl").value(busanThumbUrl))
-                .andExpect(jsonPath("$.data[2].placeName").value(gangnamPlace.getPlaceName()))
-                .andExpect(jsonPath("$.data[2].thumbnailUrl").value(gangnamThumbUrl))
-                .andExpect(jsonPath("$.data[3].placeName").value(seongdongPlace.getPlaceName()))
-                .andExpect(jsonPath("$.data[3].thumbnailUrl", nullValue()));
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.data[0].placeName").value(busanPlace.getPlaceName()))
+                .andExpect(jsonPath("$.data[0].thumbnailUrl").value(busanThumbUrl))
+                .andExpect(jsonPath("$.data[1].placeName").value(gangnamPlace.getPlaceName()))
+                .andExpect(jsonPath("$.data[1].thumbnailUrl").value(gangnamThumbUrl))
+                .andExpect(jsonPath("$.data[2].placeName").value(seongdongPlace.getPlaceName()))
+                .andExpect(jsonPath("$.data[2].thumbnailUrl").value(seongdongThumbUrl));
 
     }
 
@@ -579,7 +579,6 @@ public class TravelIntegrationTest {
         travelImageRepository.save(TravelImageFixture.createTravelImage(gueongsangPlace1, "경상이미지2", false));
         String gueongsang1ThumbUrl = S3Fixture.createS3ObjectUrl(gueongsang1Thumb.getS3ObjectKey());
 
-
         City gueongsang2 = cityRepository.save(CityFixture.createCity(country, "경상남도"));
         District gueongsang2District = districtRepository.save(DistrictFixture.createDistrict(gueongsang2, "통영시"));
         TravelPlace gueongsangPlace2 = travelPlaceRepository.save(
@@ -591,6 +590,9 @@ public class TravelIntegrationTest {
                         "통영 여행지"
                 )
         );
+        TravelImage gueongsang2Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gueongsangPlace2, "경상이미지1", true));
+        String gueongsang2ThumbUrl = S3Fixture.createS3ObjectUrl(gueongsang2Thumb.getS3ObjectKey());
+
 
         // when, then
         mockMvc.perform(get("/api/travels/popular")
@@ -601,7 +603,7 @@ public class TravelIntegrationTest {
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].placeName").value(gueongsangPlace2.getPlaceName()))
-                .andExpect(jsonPath("$.data[0].thumbnailUrl", nullValue()))
+                .andExpect(jsonPath("$.data[0].thumbnailUrl").value(gueongsang2ThumbUrl))
                 .andExpect(jsonPath("$.data[1].placeName").value(gueongsangPlace1.getPlaceName()))
                 .andExpect(jsonPath("$.data[1].thumbnailUrl").value(gueongsang1ThumbUrl));
 
@@ -636,8 +638,8 @@ public class TravelIntegrationTest {
                         1
                 )
         );
-        TravelImage attraction1Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(attractionPlace1, "test1", true));
-        travelImageRepository.save(TravelImageFixture.createTravelImage(attractionPlace1, "test2", false));
+        TravelImage attraction1Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(attractionPlace1, "강남 썸네일", true));
+        travelImageRepository.save(TravelImageFixture.createTravelImage(attractionPlace1, "강남2", false));
         String attraction1ThumbUrl = S3Fixture.createS3ObjectUrl(attraction1Thumb.getS3ObjectKey());
 
         TravelPlace attractionPlace2 = travelPlaceRepository.save(
@@ -650,6 +652,8 @@ public class TravelIntegrationTest {
                         2
                 )
         );
+        TravelImage attraction2Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(attractionPlace2, "성동", true));
+        String attraction2ThumbUrl = S3Fixture.createS3ObjectUrl(attraction2Thumb.getS3ObjectKey());
 
         City busan = cityRepository.save(CityFixture.createBusan(country));
         District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
@@ -686,18 +690,16 @@ public class TravelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value(SuccessCode.GENERAL_SUCCESS.getMessage()))
-                .andExpect(jsonPath("$.data", hasSize(4)))
+                .andExpect(jsonPath("$.data", hasSize(3)))
                 .andExpect(jsonPath("$.data[*].placeName", containsInAnyOrder(
                         attractionPlace1.getPlaceName(),
                         attractionPlace2.getPlaceName(),
-                        attractionPlace3.getPlaceName(),
                         lodgingPlace.getPlaceName()
                 )))
                 .andExpect(jsonPath("$.data[*].thumbnailUrl", containsInAnyOrder(
                         attraction1ThumbUrl,
-                        lodgingThumbUrl,
-                        null,
-                        null
+                        attraction2ThumbUrl,
+                        lodgingThumbUrl
                 )));
 
     }
