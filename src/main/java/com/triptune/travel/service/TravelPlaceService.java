@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -140,9 +141,9 @@ public class TravelPlaceService {
     }
 
     public List<PlaceSimpleResponse> getRecommendTravelPlacesByTheme(ThemeType themeType) {
-        List<Integer> apiContentTypeCodes = themeType.getApiContentTypeCodes();
-
-        List<ThemePlaceRow> rows = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
+        List<ThemePlaceRow> rows = themeType.getApiContentTypeCodes().stream()
+                        .flatMap(code -> travelPlaceRepository.findRecommendTravelPlacesByTheme(code).stream())
+                        .collect(Collectors.toCollection(ArrayList::new));
         Collections.shuffle(rows);
 
         return rows.stream()
