@@ -19,7 +19,6 @@ import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.enums.CityType;
-import com.triptune.travel.enums.ThemeType;
 import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
@@ -39,6 +38,7 @@ import java.util.*;
 
 import static com.triptune.travel.enums.ThemeType.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
@@ -981,14 +981,6 @@ public class TravelPlaceServiceTest {
         TravelImageFixture.createTravelImage(attractionPlace1, "test2", false);
         String attraction1ThumbUrl = S3Fixture.createS3ObjectUrl(attraction1Thumb.getS3ObjectKey());
 
-        TravelPlace lodgingPlace = TravelPlaceFixture.createLodgingTravelPlace(
-                country,
-                seoul,
-                gangnam,
-                lodgingContentType,
-                "여행지2"
-        );
-
         City busan = CityFixture.createBusan(country);
         District busanDistrict = DistrictFixture.createDistrict(busan, "금정구");
         TravelPlace sportsPlace = TravelPlaceFixture.createTravelPlace(
@@ -1003,50 +995,44 @@ public class TravelPlaceServiceTest {
 
         City jeolla = CityFixture.createCity(country, "전라남도");
         District jeollaDistrict = DistrictFixture.createDistrict(busan, "보성구");
-        TravelPlace attractionPlace2 = TravelPlaceFixture.createTravelPlace(
+        TravelPlace attraction2 = TravelPlaceFixture.createTravelPlace(
                 country,
                 jeolla,
                 jeollaDistrict,
                 attractionContentType,
                 "전라도 여행지"
         );
+        TravelImage attraction2Thumb = TravelImageFixture.createTravelImage(attraction2, "부산이미지1", true);
+        String attraction2ThumbUrl = S3Fixture.createS3ObjectUrl(attraction2Thumb.getS3ObjectKey());
 
         List<ThemePlaceRow> mockResult = new ArrayList<>(List.of(
-                TravelPlaceFixture.createThemePlaceRow(attractionPlace2, null),
-                TravelPlaceFixture.createThemePlaceRow(sportsPlace, sportsThumb.getS3ObjectKey()),
                 TravelPlaceFixture.createThemePlaceRow(attractionPlace1, attraction1Thumb.getS3ObjectKey()),
-                TravelPlaceFixture.createThemePlaceRow(lodgingPlace, null)
+                TravelPlaceFixture.createThemePlaceRow(attraction2, attraction2Thumb.getS3ObjectKey()),
+                TravelPlaceFixture.createThemePlaceRow(sportsPlace, sportsThumb.getS3ObjectKey())
         ));
 
-        when(travelPlaceRepository.findRecommendThemePlaces(ALL.getApiContentTypeCodes()))
-                .thenReturn(mockResult);
-        when(s3ObjectManager.generateS3ObjectUrl(sportsThumb.getS3ObjectKey()))
-                .thenReturn(sportsThumbUrl);
+        when(travelPlaceRepository.findRecommendTravelPlacesByTheme(anyInt()))
+                .thenReturn(mockResult, List.of());
         when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey()))
                 .thenReturn(attraction1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null))
-                .thenReturn(null);
+        when(s3ObjectManager.generateS3ObjectUrl(attraction2Thumb.getS3ObjectKey()))
+                .thenReturn(attraction2ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(sportsThumb.getS3ObjectKey()))
+                .thenReturn(sportsThumbUrl);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ALL);
 
         // then
-        assertThat(response).hasSize(4)
-                .extracting(PlaceSimpleResponse::getPlaceName)
-                .containsExactlyInAnyOrder(
-                        attractionPlace1.getPlaceName(),
-                        attractionPlace2.getPlaceName(),
-                        sportsPlace.getPlaceName(),
-                        lodgingPlace.getPlaceName()
-                );
-
         assertThat(response)
-                .extracting(PlaceSimpleResponse::getThumbnailUrl)
+                .extracting(
+                        PlaceSimpleResponse::getPlaceName,
+                        PlaceSimpleResponse::getThumbnailUrl
+                )
                 .containsExactlyInAnyOrder(
-                        attraction1ThumbUrl,
-                        sportsThumbUrl,
-                        null,
-                        null
+                        tuple(attractionPlace1.getPlaceName(), attraction1ThumbUrl),
+                        tuple(attraction2.getPlaceName(), attraction2ThumbUrl),
+                        tuple(sportsPlace.getPlaceName(), sportsThumbUrl)
                 );
     }
 
@@ -1074,35 +1060,33 @@ public class TravelPlaceServiceTest {
                 attractionContentType,
                 "전라도 여행지"
         );
+        TravelImage attraction2Thumb = TravelImageFixture.createTravelImage(attractionPlace2, "test1", true);
+        String attraction2ThumbUrl = S3Fixture.createS3ObjectUrl(attraction2Thumb.getS3ObjectKey());
 
         List<ThemePlaceRow> mockResult = new ArrayList<>(List.of(
-                TravelPlaceFixture.createThemePlaceRow(attractionPlace2, null),
+                TravelPlaceFixture.createThemePlaceRow(attractionPlace2, attraction2Thumb.getS3ObjectKey()),
                 TravelPlaceFixture.createThemePlaceRow(attractionPlace1, attraction1Thumb.getS3ObjectKey())
         ));
 
-        when(travelPlaceRepository.findRecommendThemePlaces(ATTRACTIONS.getApiContentTypeCodes()))
+        when(travelPlaceRepository.findRecommendTravelPlacesByTheme(ATTRACTIONS.getApiContentTypeCode()))
                 .thenReturn(mockResult);
         when(s3ObjectManager.generateS3ObjectUrl(attraction1Thumb.getS3ObjectKey()))
                 .thenReturn(attraction1ThumbUrl);
-        when(s3ObjectManager.generateS3ObjectUrl(null))
-                .thenReturn(null);
+        when(s3ObjectManager.generateS3ObjectUrl(attraction2Thumb.getS3ObjectKey()))
+                .thenReturn(attraction2ThumbUrl);
 
         // when
         List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ATTRACTIONS);
 
         // then
         assertThat(response).hasSize(2)
-                .extracting(PlaceSimpleResponse::getPlaceName)
+                .extracting(
+                        PlaceSimpleResponse::getPlaceName,
+                        PlaceSimpleResponse::getThumbnailUrl
+                )
                 .containsExactlyInAnyOrder(
-                        attractionPlace1.getPlaceName(),
-                        attractionPlace2.getPlaceName()
-                );
-
-        assertThat(response)
-                .extracting(PlaceSimpleResponse::getThumbnailUrl)
-                .containsExactlyInAnyOrder(
-                        attraction1ThumbUrl,
-                        null
+                        tuple(attractionPlace1.getPlaceName(), attraction1ThumbUrl),
+                        tuple(attractionPlace2.getPlaceName(), attraction2ThumbUrl)
                 );
     }
 

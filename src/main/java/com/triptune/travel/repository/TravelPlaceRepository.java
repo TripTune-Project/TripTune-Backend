@@ -51,29 +51,20 @@ public interface TravelPlaceRepository extends JpaRepository<TravelPlace, Long>,
                t.place_name AS placeName,
                i.s3_object_key AS thumbnailS3ObjectKey
         FROM (
-            SELECT p.place_id, p.address, p.detail_address, p.place_name,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY p.content_type_id
-                       ORDER BY p.bookmark_cnt DESC, p.place_id
-                   ) AS theme_rank
+            SELECT p.place_id, p.address, p.detail_address, p.place_name, p.bookmark_cnt
             FROM travel_place p
-            JOIN content_type c
-              ON c.content_type_id = p.content_type_id
-            WHERE p.bookmark_cnt BETWEEN 0 AND 50
-              AND c.api_content_type_code IN (:apiContentTypeCodes)
-              AND EXISTS (
-                  SELECT 1
-                  FROM travel_image ti
-                  WHERE ti.place_id = p.place_id
-                    AND ti.is_thumbnail = true
-              )
+            WHERE p.content_type_id = (SELECT content_type_id FROM content_type
+                                       WHERE api_content_type_code = :apiContentTypeCode)
+              AND p.bookmark_cnt BETWEEN 0 AND 50
+              AND EXISTS (SELECT 1 FROM travel_image ti
+                          WHERE ti.place_id = p.place_id AND ti.is_thumbnail = true)
+            ORDER BY p.bookmark_cnt DESC, p.place_id
+            LIMIT 20
         ) t
-        JOIN travel_image i
-          ON i.place_id = t.place_id
-         AND i.is_thumbnail = true
-        WHERE t.theme_rank <= 20
+        JOIN travel_image i ON i.place_id = t.place_id AND i.is_thumbnail = true
+        ORDER BY t.bookmark_cnt DESC, t.place_id
     """, nativeQuery = true)
-    List<ThemePlaceRow> findRecommendThemePlaces(@Param("apiContentTypeCodes") List<Integer> apiContentTypeCodes);
+    List<ThemePlaceRow> findRecommendTravelPlacesByTheme(@Param("apiContentTypeCode") int apiContentTypeCode);
 
 
 }

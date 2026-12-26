@@ -10,7 +10,6 @@ import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.enums.CityType;
-import com.triptune.travel.enums.ThemeType;
 import com.triptune.travel.fixture.TravelImageFixture;
 import com.triptune.travel.fixture.TravelPlaceFixture;
 import com.triptune.travel.repository.TravelImageRepository;
@@ -582,7 +581,7 @@ public class TravelPlaceRepositoryTest {
 
     @Test
     @DisplayName("추천 테마 여행지 조회 - 전체")
-    void findRecommendThemePlaces_ALL(){
+    void findRecommendTravelPlaces_ByTheme_ALL(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
@@ -639,9 +638,10 @@ public class TravelPlaceRepositoryTest {
                 )
         );
 
-
         // when
-        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(ALL.getApiContentTypeCodes());
+        List<ThemePlaceRow> response = ALL.getApiContentTypeCodes().stream()
+                .flatMap(code -> travelPlaceRepository.findRecommendTravelPlacesByTheme(code).stream())
+                .toList();
 
         // then
         assertThat(response).hasSize(3)
@@ -658,7 +658,7 @@ public class TravelPlaceRepositoryTest {
 
     @Test
     @DisplayName("추천 테마 여행지 조회 - 관광지")
-    void findRecommendThemePlaces_ATTRACTIONS(){
+    void findRecommendTravelPlaces_ByTheme_ATTRACTIONS(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithBookmarkCnt(
@@ -713,7 +713,7 @@ public class TravelPlaceRepositoryTest {
 
 
         // when
-        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(ATTRACTIONS.getApiContentTypeCodes());
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendTravelPlacesByTheme(ATTRACTIONS.getApiContentTypeCode());
 
         // then
         assertThat(response).hasSize(2)
@@ -731,7 +731,7 @@ public class TravelPlaceRepositoryTest {
 
     @Test
     @DisplayName("추천 테마 여행지 조회 시 데이터 없는 경우")
-    void findRecommendThemePlaces_empty(){
+    void findRecommendTravelPlaces_ByTheme_empty(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -755,11 +755,9 @@ public class TravelPlaceRepositoryTest {
                 )
         );
 
-        List<Integer> apiContentTypeCodes = FOOD.getApiContentTypeCodes();
-
 
         // when
-        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendThemePlaces(apiContentTypeCodes);
+        List<ThemePlaceRow> response = travelPlaceRepository.findRecommendTravelPlacesByTheme(FOOD.getApiContentTypeCode());
 
         // then
         assertThat(response.size()).isEqualTo(0);
