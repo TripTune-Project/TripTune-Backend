@@ -1,9 +1,11 @@
 package com.triptune.schedule.service;
 
+import com.triptune.attendee.repository.dto.AuthorQueryDto;
 import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.common.entity.*;
 import com.triptune.common.fixture.*;
 import com.triptune.global.websocket.event.ScheduleEvent;
+import com.triptune.route.repository.dto.ThumbnailQueryDto;
 import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.global.s3.S3ObjectManager;
 import com.triptune.member.entity.Member;
@@ -11,7 +13,6 @@ import com.triptune.member.fixture.MemberFixture;
 import com.triptune.profile.entity.ProfileImage;
 import com.triptune.member.repository.MemberRepository;
 import com.triptune.profile.fixture.ProfileImageFixture;
-import com.triptune.chat.fixture.ChatMessageFixture;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.route.fixture.TravelRouteFixture;
 import com.triptune.schedule.dto.response.*;
@@ -19,11 +20,9 @@ import com.triptune.schedule.fixture.TravelScheduleFixture;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.schedule.dto.request.ScheduleCreateRequest;
 import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
-import com.triptune.chat.entity.ChatMessage;
 import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
-import com.triptune.chat.repository.ChatMessageRepository;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.route.repository.TravelRouteRepository;
 import com.triptune.schedule.repository.TravelScheduleRepository;
@@ -51,9 +50,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static com.triptune.attendee.enums.AttendeePermission.*;
 import static com.triptune.attendee.enums.AttendeeRole.AUTHOR;
@@ -143,27 +140,44 @@ public class TravelScheduleServiceTest {
     @DisplayName("내 일정 목록 조회")
     void getAllTravelSchedules(){
         // given
-        TravelSchedule schedule1 = TravelScheduleFixture.createSchedule("당일 여행");
+        TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelAttendee schedule1Author = TravelAttendeeFixture.createAuthorAttendee(schedule1, curMember);
 
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
+        TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "도보 여행");
         TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
         TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
 
-        TravelSchedule schedule3 = TravelScheduleFixture.createSchedule("역사 여행");
+        TravelSchedule schedule3 = TravelScheduleFixture.createScheduleWithId(3L, "역사 여행");
         TravelAttendee schedule3Author = TravelAttendeeFixture.createAuthorAttendee(schedule3, curMember);
 
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author, schedule1Author, place1Thumb.getS3ObjectKey()),
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null),
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule3, schedule3Author, schedule3Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule3, schedule3Author)
         );
         Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, PageUtils.schedulePageable(1), schedules.size());
 
+        Set<Long> scheduleIds = Set.of(schedule1.getScheduleId(), schedule2.getScheduleId(), schedule3.getScheduleId());
+        List<ThumbnailQueryDto> thumbnails = new ArrayList<>(List.of(
+                TravelRouteFixture.createThumbnailQueryDto(schedule1.getScheduleId(), place1Thumb.getS3ObjectKey()),
+                TravelRouteFixture.createThumbnailQueryDto(schedule2.getScheduleId(), null),
+                TravelRouteFixture.createThumbnailQueryDto(schedule3.getScheduleId(), null)
+        ));
 
-        when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule1.getScheduleId(), schedule1Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule2.getScheduleId(), schedule2Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule3.getScheduleId(), schedule3Author)
+        ));
+
+
+        when(travelScheduleRepository.findAllByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelRouteRepository.findThumbnailsByScheduleIds(scheduleIds))
+                .thenReturn(thumbnails);
+        when(travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
@@ -186,43 +200,13 @@ public class TravelScheduleServiceTest {
                         ScheduleInfoResponse::getScheduleName,
                         ScheduleInfoResponse::getThumbnailUrl,
                         ScheduleInfoResponse::getRole,
-                        s -> s.getAuthor().getProfileUrl()
+                        s -> s.getAuthor().profileUrl()
                 )
                 .containsExactly(
                         tuple(schedule1.getScheduleName(), place1ThumbUrl, AUTHOR, curMemberProfileUrl),
                         tuple(schedule2.getScheduleName(), null, GUEST, member2ProfileUrl),
                         tuple(schedule3.getScheduleName(), null, AUTHOR, curMemberProfileUrl)
                 );
-    }
-
-    @Test
-    @DisplayName("내 일정 목록 조회 시 공유된 일정이 없는 경우")
-    void getAllTravelSchedules_noSharedScheduleData(){
-        // given
-        TravelSchedule schedule = TravelScheduleFixture.createSchedule("역사 여행");
-        TravelAttendee author = TravelAttendeeFixture.createAuthorAttendee(schedule, curMember);
-
-        Pageable pageable = PageUtils.schedulePageable(1);
-        List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule, author, author, null)
-        );
-        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
-
-        when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
-                .thenReturn(schedulePage);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(0L);
-
-        // when
-        SchedulePageResponse<ScheduleInfoResponse> response = travelScheduleService.getAllTravelSchedules(1, curMember.getMemberId());
-
-        // then
-        List<ScheduleInfoResponse> content = response.getContent();
-        assertThat(response.getTotalElements()).isEqualTo(1);
-        assertThat(response.getTotalSharedElements()).isEqualTo(0);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule.getScheduleName());
-        assertThat(content.get(0).getSinceUpdate()).isNotNull();
-        assertThat(content.get(0).getAuthor().getNickname()).isEqualTo(curMember.getNickname());
     }
 
     @Test
@@ -235,9 +219,9 @@ public class TravelScheduleServiceTest {
                 0
         );
 
-        when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.findAllByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(0L);
 
         // when
@@ -256,27 +240,36 @@ public class TravelScheduleServiceTest {
     @DisplayName("내 일정 목록 조회 시 이미지 썸네일 없는 경우")
     void getAllTravelSchedules_noImageThumbnail(){
         // given
-        TravelSchedule schedule1 = TravelScheduleFixture.createSchedule("당일 여행");
+        TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelAttendee schedule1Author = TravelAttendeeFixture.createAuthorAttendee(schedule1, curMember);
 
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
+        TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "도보 여행");
         TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
         TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
 
-        TravelSchedule schedule3 = TravelScheduleFixture.createSchedule("역사 여행");
+        TravelSchedule schedule3 = TravelScheduleFixture.createScheduleWithId(3L, "역사 여행");
         TravelAttendee schedule3Author = TravelAttendeeFixture.createAuthorAttendee(schedule3, curMember);
 
         Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author, schedule1Author, null),
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null),
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule3, schedule3Author, schedule3Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule3, schedule3Author)
         );
         Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
 
-        when(travelScheduleRepository.findTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        Set<Long> scheduleIds = Set.of(schedule1.getScheduleId(), schedule2.getScheduleId(), schedule3.getScheduleId());
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule1.getScheduleId(), schedule1Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule2.getScheduleId(), schedule2Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule3.getScheduleId(), schedule3Author)
+        ));
+
+        when(travelScheduleRepository.findAllByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
@@ -297,7 +290,7 @@ public class TravelScheduleServiceTest {
                         ScheduleInfoResponse::getScheduleName,
                         ScheduleInfoResponse::getThumbnailUrl,
                         ScheduleInfoResponse::getRole,
-                        s -> s.getAuthor().getProfileUrl()
+                        s -> s.getAuthor().profileUrl()
                 )
                 .containsExactly(
                         tuple(schedule1.getScheduleName(), null, AUTHOR, curMemberProfileUrl),
@@ -313,22 +306,25 @@ public class TravelScheduleServiceTest {
     @DisplayName("공유된 일정 목록 조회")
     void getSharedTravelSchedules(){
         // given
-        TravelScheduleFixture.createSchedule("당일 여행");
-        TravelScheduleFixture.createSchedule("역사 여행");
-
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
-        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
-        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
+        TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "도보 여행");
+        TravelAttendee scheduleAuthor = TravelAttendeeFixture.createAuthorAttendee(schedule, member2);
+        TravelAttendee scheduleCurrent = TravelAttendeeFixture.createGuestAttendee(schedule, curMember, CHAT);
 
         Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule, scheduleCurrent)
         );
         Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
 
-        when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule.getScheduleId(), scheduleAuthor)
+        ));
+
+        when(travelScheduleRepository.findSharedByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelAttendeeRepository.findAuthorByScheduleIds(Set.of(schedule.getScheduleId())))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(3L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
@@ -344,10 +340,10 @@ public class TravelScheduleServiceTest {
         assertThat(response.getTotalElements()).isEqualTo(3);
         assertThat(response.getTotalSharedElements()).isEqualTo(1);
         assertThat(response.getContent()).hasSize(1);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule2.getScheduleName());
+        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule.getScheduleName());
         assertThat(content.get(0).getSinceUpdate()).isNotNull();
         assertThat(content.get(0).getThumbnailUrl()).isNull();
-        assertThat(content.get(0).getAuthor().getProfileUrl()).isEqualTo(member2ProfileUrl);
+        assertThat(content.get(0).getAuthor().profileUrl()).isEqualTo(member2ProfileUrl);
     }
 
 
@@ -361,9 +357,9 @@ public class TravelScheduleServiceTest {
                 0
         );
 
-        when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.findSharedByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
 
         // when
@@ -382,19 +378,24 @@ public class TravelScheduleServiceTest {
         // given
         TravelScheduleFixture.createSchedule("당일 여행");
 
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
-        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
-        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
+        TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "도보 여행");
+        TravelAttendee scheduleAuthor = TravelAttendeeFixture.createAuthorAttendee(schedule, member2);
+        TravelAttendee scheduleCurrent = TravelAttendeeFixture.createGuestAttendee(schedule, curMember, CHAT);
 
-        Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule, scheduleCurrent)
         );
-        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
+        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, PageUtils.schedulePageable(1), schedules.size());
 
-        when(travelScheduleRepository.findSharedTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule.getScheduleId(), scheduleAuthor)
+        ));
+
+        when(travelScheduleRepository.findSharedByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelAttendeeRepository.findAuthorByScheduleIds(Set.of(schedule.getScheduleId())))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
@@ -409,10 +410,10 @@ public class TravelScheduleServiceTest {
         assertThat(response.getTotalElements()).isEqualTo(2);
         assertThat(response.getTotalSharedElements()).isEqualTo(1);
         assertThat(response.getContent()).hasSize(1);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule2.getScheduleName());
+        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule.getScheduleName());
         assertThat(content.get(0).getSinceUpdate()).isNotNull();
         assertThat(content.get(0).getThumbnailUrl()).isNull();
-        assertThat(content.get(0).getAuthor().getProfileUrl()).isEqualTo(member2ProfileUrl);
+        assertThat(content.get(0).getAuthor().profileUrl()).isEqualTo(member2ProfileUrl);
     }
 
 
@@ -432,7 +433,7 @@ public class TravelScheduleServiceTest {
                 2
         );
 
-        when(travelScheduleRepository.findEnableEditTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.findEnableEditByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
 
         // when
@@ -463,7 +464,7 @@ public class TravelScheduleServiceTest {
                 0
         );
 
-        when(travelScheduleRepository.findEnableEditTravelSchedules(any(Pageable.class), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.findEnableEditByMemberId(any(Pageable.class), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
 
         // when
@@ -479,28 +480,50 @@ public class TravelScheduleServiceTest {
     @DisplayName("내 일정 검색")
     void searchAllTravelSchedules(){
         // given
-        TravelSchedule schedule1 = TravelScheduleFixture.createSchedule("당일 여행");
+        TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelAttendee schedule1Author = TravelAttendeeFixture.createAuthorAttendee(schedule1, curMember);
 
-        String keyword = "서울";
+        TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "도보 여행");
+        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
+        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
 
-        Pageable pageable = PageUtils.schedulePageable(1);
+        String keyword = "여행";
+
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author, schedule1Author, place1Thumb.getS3ObjectKey())
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current)
         );
-        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
+        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, PageUtils.schedulePageable(1), schedules.size());
 
+        Set<Long> scheduleIds = Set.of(schedule1.getScheduleId(), schedule2.getScheduleId());
+        List<ThumbnailQueryDto> thumbnails = new ArrayList<>(List.of(
+                TravelRouteFixture.createThumbnailQueryDto(schedule1.getScheduleId(), place1Thumb.getS3ObjectKey()),
+                TravelRouteFixture.createThumbnailQueryDto(schedule2.getScheduleId(), null)
+        ));
 
-        when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule1.getScheduleId(), schedule1Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule2.getScheduleId(), schedule2Author)
+        ));
+
+        when(travelScheduleRepository.searchByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2L);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(Long.valueOf(schedules.size()));
+        when(travelRouteRepository.findThumbnailsByScheduleIds(scheduleIds))
+                .thenReturn(thumbnails);
+        when(travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds))
+                .thenReturn(authors);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(curMemberProfileImage.getS3ObjectKey()))
                 .thenReturn(curMemberProfileUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
+                .thenReturn(member2ProfileUrl);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
+                .thenReturn(2L);
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
+                .thenReturn(0L);
 
 
         // when
@@ -508,14 +531,17 @@ public class TravelScheduleServiceTest {
                 = travelScheduleService.searchAllTravelSchedules(1, keyword, curMember.getMemberId());
 
         // then
-        List<ScheduleInfoResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(response.getTotalSharedElements()).isEqualTo(1);
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule1.getScheduleName());
-        assertThat(content.get(0).getSinceUpdate()).isNotNull();
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(place1ThumbUrl);
-        assertThat(content.get(0).getAuthor().getProfileUrl()).isEqualTo(curMemberProfileUrl);
+        assertThat(response.getTotalSharedElements()).isEqualTo(0);
+        assertThat(response.getContent()).hasSize(2)
+                .extracting(
+                        ScheduleInfoResponse::getScheduleName,
+                        ScheduleInfoResponse::getThumbnailUrl,
+                        s -> s.getAuthor().profileUrl())
+                .containsExactly(
+                        tuple(schedule1.getScheduleName(), place1ThumbUrl, curMemberProfileUrl),
+                        tuple(schedule2.getScheduleName(), null, member2ProfileUrl)
+                );
 
     }
 
@@ -531,9 +557,9 @@ public class TravelScheduleServiceTest {
                 0
         );
 
-        when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.searchByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
 
         // when
@@ -550,27 +576,34 @@ public class TravelScheduleServiceTest {
     @DisplayName("내 일정 검색 시 이미지 썸네일 없는 경우")
     void searchAllTravelSchedules_noImageThumbnail(){
         // given
-        TravelSchedule schedule1 = TravelScheduleFixture.createSchedule("당일 여행");
+        TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
         TravelAttendee schedule1Author = TravelAttendeeFixture.createAuthorAttendee(schedule1, curMember);
 
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
+        TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "도보 여행");
         TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
         TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
 
         String keyword = "여행";
 
-        Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author, schedule1Author, null),
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current)
         );
-        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
+        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, PageUtils.schedulePageable(1), schedules.size());
 
-        when(travelScheduleRepository.searchTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        Set<Long> scheduleIds = Set.of(schedule1.getScheduleId(), schedule2.getScheduleId());
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule1.getScheduleId(), schedule1Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule2.getScheduleId(), schedule2Author)
+        ));
+
+        when(travelScheduleRepository.searchByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(Long.valueOf(schedules.size()));
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(1L);
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
@@ -592,7 +625,7 @@ public class TravelScheduleServiceTest {
                         ScheduleInfoResponse::getScheduleName,
                         ScheduleInfoResponse::getThumbnailUrl,
                         ScheduleInfoResponse::getRole,
-                        s -> s.getAuthor().getProfileUrl()
+                        s -> s.getAuthor().profileUrl()
                 )
                 .containsExactly(
                         tuple(schedule1.getScheduleName(), null, AUTHOR, curMemberProfileUrl),
@@ -605,44 +638,69 @@ public class TravelScheduleServiceTest {
     @DisplayName("공유된 일정 검색")
     void searchSharedTravelSchedules(){
         // given
-        TravelScheduleFixture.createSchedule("당일 여행");
+        TravelSchedule schedule1 = TravelScheduleFixture.createScheduleWithId(1L, "도보 여행");
+        TravelAttendee schedule1Author = TravelAttendeeFixture.createAuthorAttendee(schedule1, member2);
+        TravelAttendee schedule1Current = TravelAttendeeFixture.createGuestAttendee(schedule1, curMember, CHAT);
 
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
-        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
-        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
+        TravelSchedule schedule2 = TravelScheduleFixture.createScheduleWithId(2L, "일박 여행");
+        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, curMember);
+        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, member2, EDIT);
 
         String keyword = "여행";
 
         Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, place1Thumb.getS3ObjectKey())
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule1, schedule1Author),
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current)
         );
         Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
 
-        when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        Set<Long> scheduleIds = Set.of(schedule1.getScheduleId(), schedule2.getScheduleId());
+        List<ThumbnailQueryDto> thumbnails = new ArrayList<>(List.of(
+                TravelRouteFixture.createThumbnailQueryDto(schedule1.getScheduleId(), place1Thumb.getS3ObjectKey()),
+                TravelRouteFixture.createThumbnailQueryDto(schedule2.getScheduleId(), null)
+        ));
+
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule1.getScheduleId(), schedule1Author),
+                TravelAttendeeFixture.createAuthorQueryDto(schedule2.getScheduleId(), schedule2Author)
+        ));
+
+        when(travelScheduleRepository.searchSharedByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
-                .thenReturn(2L);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
-                .thenReturn(Long.valueOf(schedules.size()));
+        when(travelRouteRepository.findThumbnailsByScheduleIds(scheduleIds))
+                .thenReturn(thumbnails);
+        when(travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds))
+                .thenReturn(authors);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(null))
+                .thenReturn(null);
         when(s3ObjectManager.generateS3ObjectUrl(member2ProfileImage.getS3ObjectKey()))
                 .thenReturn(member2ProfileUrl);
+        when(s3ObjectManager.generateS3ObjectUrl(curMemberProfileImage.getS3ObjectKey()))
+                .thenReturn(curMemberProfileUrl);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
+                .thenReturn(2L);
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
+                .thenReturn(2L);
 
         // when
         SchedulePageResponse<ScheduleInfoResponse> response
                 = travelScheduleService.searchSharedTravelSchedules(1, keyword, curMember.getMemberId());
 
         // then
-        List<ScheduleInfoResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(response.getTotalSharedElements()).isEqualTo(1);
-        assertThat(response.getContent()).hasSize(1);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule2.getScheduleName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(place1ThumbUrl);
-        assertThat(content.get(0).getRole()).isEqualTo(GUEST);
-        assertThat(content.get(0).getAuthor().getProfileUrl()).isEqualTo(member2ProfileUrl);
+        assertThat(response.getTotalSharedElements()).isEqualTo(2);
+        assertThat(response.getContent()).hasSize(2)
+                .extracting(
+                ScheduleInfoResponse::getScheduleName,
+                ScheduleInfoResponse::getThumbnailUrl,
+                s -> s.getAuthor().profileUrl())
+                .containsExactly(
+                        tuple(schedule1.getScheduleName(), place1ThumbUrl, member2ProfileUrl),
+                        tuple(schedule2.getScheduleName(), null, curMemberProfileUrl)
+                );
     }
 
     @Test
@@ -657,9 +715,9 @@ public class TravelScheduleServiceTest {
                 0
         );
 
-        when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        when(travelScheduleRepository.searchSharedByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(emptySchedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
 
         // when
@@ -676,25 +734,28 @@ public class TravelScheduleServiceTest {
     @DisplayName("공유된 일정 검색 시 이미지 썸네일 없는 경우")
     void searchSharedTravelSchedules_noImageThumbnail(){
         // given
-        TravelScheduleFixture.createSchedule("당일 여행");
-
-        TravelSchedule schedule2 = TravelScheduleFixture.createSchedule("도보 여행");
-        TravelAttendee schedule2Author = TravelAttendeeFixture.createAuthorAttendee(schedule2, member2);
-        TravelAttendee schedule2Current = TravelAttendeeFixture.createGuestAttendee(schedule2, curMember, CHAT);
+        TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "도보 여행");
+        TravelAttendee scheduleAuthor = TravelAttendeeFixture.createAuthorAttendee(schedule, member2);
+        TravelAttendee scheduleCurrent = TravelAttendeeFixture.createGuestAttendee(schedule, curMember, CHAT);
 
         String keyword = "여행";
 
-        Pageable pageable = PageUtils.schedulePageable(1);
         List<ScheduleInfoQueryDto> schedules = List.of(
-                TravelScheduleFixture.createScheduleInfoQueryDto(schedule2, schedule2Current, schedule2Author, null)
+                TravelScheduleFixture.createScheduleInfoQueryDto(schedule, scheduleCurrent)
         );
-        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, pageable, schedules.size());
+        Page<ScheduleInfoQueryDto> schedulePage = PageUtils.createPage(schedules, PageUtils.schedulePageable(1), schedules.size());
 
-        when(travelScheduleRepository.searchSharedTravelSchedules(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
+        List<AuthorQueryDto> authors = new ArrayList<>(List.of(
+                TravelAttendeeFixture.createAuthorQueryDto(schedule.getScheduleId(), scheduleAuthor)
+        ));
+
+        when(travelScheduleRepository.searchSharedByMemberId(any(Pageable.class), eq(keyword), eq(curMember.getMemberId())))
                 .thenReturn(schedulePage);
-        when(travelScheduleRepository.countTravelSchedules(curMember.getMemberId()))
+        when(travelAttendeeRepository.findAuthorByScheduleIds(Set.of(schedule.getScheduleId())))
+                .thenReturn(authors);
+        when(travelScheduleRepository.countByMemberId(curMember.getMemberId()))
                 .thenReturn(2L);
-        when(travelScheduleRepository.countSharedTravelSchedules(curMember.getMemberId()))
+        when(travelScheduleRepository.countSharedByMemberId(curMember.getMemberId()))
                 .thenReturn(Long.valueOf(schedules.size()));
         when(s3ObjectManager.generateS3ObjectUrl(null))
                 .thenReturn(null);
@@ -711,10 +772,10 @@ public class TravelScheduleServiceTest {
         assertThat(response.getTotalElements()).isEqualTo(2);
         assertThat(response.getTotalSharedElements()).isEqualTo(1);
         assertThat(response.getContent()).hasSize(1);
-        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule2.getScheduleName());
+        assertThat(content.get(0).getScheduleName()).isEqualTo(schedule.getScheduleName());
         assertThat(content.get(0).getThumbnailUrl()).isNull();
         assertThat(content.get(0).getRole()).isEqualTo(GUEST);
-        assertThat(content.get(0).getAuthor().getProfileUrl()).isEqualTo(member2ProfileUrl);
+        assertThat(content.get(0).getAuthor().profileUrl()).isEqualTo(member2ProfileUrl);
 
     }
 
@@ -837,7 +898,8 @@ public class TravelScheduleServiceTest {
     @DisplayName("일정 상세 조회 시 일정을 찾을 수 없어 예외 발생")
     void getScheduleDetail_scheduleNotFound(){
         // given
-        when(travelScheduleRepository.findById(any())).thenReturn(Optional.empty());
+        when(travelScheduleRepository.findById(any()))
+                .thenReturn(Optional.empty());
 
         // when
         DataNotFoundException fail = assertThrows(DataNotFoundException.class,
