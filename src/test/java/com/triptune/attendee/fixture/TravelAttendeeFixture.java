@@ -1,5 +1,7 @@
 package com.triptune.attendee.fixture;
 
+import com.triptune.attendee.repository.dto.AuthorQueryDto;
+import com.triptune.common.entity.QBaseTimeEntity;
 import com.triptune.member.entity.Member;
 import com.triptune.attendee.dto.request.AttendeePermissionRequest;
 import com.triptune.attendee.dto.request.AttendeeRequest;
@@ -46,5 +48,13 @@ public class TravelAttendeeFixture {
 
     public static AttendeeResponse createAttendeeResponse(TravelAttendee attendee, String profileUrl) {
         return AttendeeResponse.of(attendee, profileUrl);
+    }
+
+    public static AuthorQueryDto createAuthorQueryDto(Long scheduleId, TravelAttendee author) {
+        return new AuthorQueryDto(
+                scheduleId,
+                author.getMember().getNickname(),
+                author.getMember().getProfileImage().getS3ObjectKey()
+        );
     }
 }

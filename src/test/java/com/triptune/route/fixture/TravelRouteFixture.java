@@ -7,6 +7,7 @@ import com.triptune.route.dto.response.RouteResponse;
 import com.triptune.route.dto.response.RouteVersionResponse;
 import com.triptune.route.entity.TravelRoute;
 import com.triptune.route.repository.dto.RouteQueryDto;
+import com.triptune.route.repository.dto.ThumbnailQueryDto;
 import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.travel.entity.TravelPlace;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -95,4 +96,7 @@ public class TravelRouteFixture {
                 .build();
     }
 
+    public static ThumbnailQueryDto createThumbnailQueryDto(Long scheduleId, String s3ObjectKey) {
+        return new ThumbnailQueryDto(scheduleId, s3ObjectKey);
+    }
 }

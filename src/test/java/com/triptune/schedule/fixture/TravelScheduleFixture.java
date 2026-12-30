@@ -78,19 +78,17 @@ public class TravelScheduleFixture {
     }
 
 
-    public static ScheduleInfoQueryDto createScheduleInfoQueryDto(TravelSchedule schedule, TravelAttendee current, TravelAttendee author, String thumbnailS3ObjectKey) {
-        return ScheduleInfoQueryDto.builder()
-                .scheduleId(schedule.getScheduleId())
-                .attendeeRole(current.getRole())
-                .scheduleName(schedule.getScheduleName())
-                .startDate(schedule.getStartDate())
-                .endDate(schedule.getEndDate())
-                .createdAt(schedule.getCreatedAt())
-                .updatedAt(schedule.getUpdatedAt())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .authorNickname(author.getMember().getNickname())
-                .authorS3ObjectKey(author.getMember().getProfileImage().getS3ObjectKey())
-                .build();
+    public static ScheduleInfoQueryDto createScheduleInfoQueryDto(TravelSchedule schedule, TravelAttendee current) {
+        return new ScheduleInfoQueryDto(
+                schedule.getScheduleId(),
+                current.getRole(),
+                schedule.getScheduleName(),
+                schedule.getStartDate(),
+                schedule.getEndDate(),
+                schedule.getCreatedAt(),
+                schedule.getUpdatedAt()
+        );
+
     }
 
     public static ScheduleInfoResponse createScheduleInfoResponse(TravelSchedule schedule,
@@ -99,7 +97,7 @@ public class TravelScheduleFixture {
                                                                   String thumbnailUrl,
                                                                   Member member) {
 
-        AuthorDTO author = AuthorDTO.of(
+        AuthorDTO author = new AuthorDTO(
                 member.getNickname(),
                 "http://test.com/" + member.getProfileImage().getS3ObjectKey()
         );

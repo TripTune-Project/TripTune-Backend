@@ -4,6 +4,7 @@ import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.global.util.TimeUtils;
+import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -36,18 +37,19 @@ public class ScheduleInfoResponse {
         this.author = author;
     }
 
-    public static ScheduleInfoResponse of(ScheduleInfoQueryDto scheduleInfo, String thumbnailUrl, AuthorDTO author){
+    public static ScheduleInfoResponse of(ScheduleInfoQueryDto scheduleInfo, String thumbnailUrl, String authorNickname, String authorProfileUrl){
         return ScheduleInfoResponse.builder()
-                .scheduleId(scheduleInfo.getScheduleId())
-                .role(scheduleInfo.getAttendeeRole())
-                .scheduleName(scheduleInfo.getScheduleName())
-                .startDate(scheduleInfo.getStartDate())
-                .endDate(scheduleInfo.getEndDate())
-                .sinceUpdate(getSinceUpdate(scheduleInfo.getUpdatedAt(), scheduleInfo.getCreatedAt()))
+                .scheduleId(scheduleInfo.scheduleId())
+                .role(scheduleInfo.attendeeRole())
+                .scheduleName(scheduleInfo.scheduleName())
+                .startDate(scheduleInfo.startDate())
+                .endDate(scheduleInfo.endDate())
+                .sinceUpdate(getSinceUpdate(scheduleInfo.updatedAt(), scheduleInfo.createdAt()))
                 .thumbnailUrl(thumbnailUrl)
-                .author(author)
+                .author(new AuthorDTO(authorNickname, authorProfileUrl))
                 .build();
     }
+
 
     private static String getSinceUpdate(LocalDateTime updatedAt, LocalDateTime createdAt){
         String sinceUp = "";

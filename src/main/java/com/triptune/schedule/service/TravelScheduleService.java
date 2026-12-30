@@ -2,6 +2,7 @@ package com.triptune.schedule.service;
 
 import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
+import com.triptune.attendee.repository.dto.AuthorQueryDto;
 import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.global.exception.DataNotFoundException;
@@ -23,9 +24,11 @@ import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
 import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
+import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import com.triptune.travel.dto.response.PlaceResponse;
 import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
+import com.triptune.route.repository.dto.ThumbnailQueryDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -33,7 +36,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,70 +54,72 @@ public class TravelScheduleService {
 
     public SchedulePageResponse<ScheduleInfoResponse> getAllTravelSchedules(int page, Long memberId) {
         Pageable pageable = PageUtils.schedulePageable(page);
-        Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.findTravelSchedules(pageable, memberId);
-        Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
+        Page<ScheduleInfoQueryDto> scheduleInfoPage = travelScheduleRepository.findAllByMemberId(pageable, memberId);
 
-        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        Set<Long> scheduleIds = extractScheduleIds(scheduleInfoPage.getContent());
+        Map<Long, String> thumbnailMap = findThumbnailMap(scheduleIds);
+        Map<Long, AuthorQueryDto> authorMap = findAuthorMap(scheduleIds);
 
-        return SchedulePageResponse.ofAllSchedules(pageResult, sharedScheduleCnt);
+        Page<ScheduleInfoResponse> responsePage = toScheduleInfoPage(scheduleInfoPage, thumbnailMap, authorMap);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedByMemberId(memberId);
+
+        return SchedulePageResponse.ofAllSchedules(responsePage, sharedScheduleCnt);
     }
+
 
 
     public SchedulePageResponse<ScheduleInfoResponse> getSharedTravelSchedules(int page, Long memberId) {
         Pageable pageable = PageUtils.schedulePageable(page);
-        Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.findSharedTravelSchedules(pageable, memberId);
-        Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
+        Page<ScheduleInfoQueryDto> scheduleInfoPage = travelScheduleRepository.findSharedByMemberId(pageable, memberId);
 
-        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
+        Set<Long> scheduleIds = extractScheduleIds(scheduleInfoPage.getContent());
+        Map<Long, String> thumbnailMap = findThumbnailMap(scheduleIds);
+        Map<Long, AuthorQueryDto> authorMap = findAuthorMap(scheduleIds);
 
-        return SchedulePageResponse.ofSharedSchedules(pageResult, totalScheduleCnt);
+        Page<ScheduleInfoResponse> responsePage = toScheduleInfoPage(scheduleInfoPage, thumbnailMap, authorMap);
+        long totalScheduleCnt = travelScheduleRepository.countByMemberId(memberId);
+
+        return SchedulePageResponse.ofSharedSchedules(responsePage, totalScheduleCnt);
     }
 
 
     public Page<ScheduleOverviewResponse> getEnableEditTravelSchedules(int page, Long memberId) {
         Pageable pageable = PageUtils.scheduleModalPageable(page);
-        return travelScheduleRepository.findEnableEditTravelSchedules(pageable, memberId);
+        return travelScheduleRepository.findEnableEditByMemberId(pageable, memberId);
     }
 
 
     public SchedulePageResponse<ScheduleInfoResponse> searchAllTravelSchedules(int page, String keyword, Long memberId) {
         Pageable pageable = PageUtils.schedulePageable(page);
-        Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.searchTravelSchedules(pageable, keyword, memberId);
-        Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
+        Page<ScheduleInfoQueryDto> scheduleInfoPage = travelScheduleRepository.searchByMemberId(pageable, keyword, memberId);
 
-        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
-        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        Set<Long> scheduleIds = extractScheduleIds(scheduleInfoPage.getContent());
+        Map<Long, String> thumbnailMap = findThumbnailMap(scheduleIds);
+        Map<Long, AuthorQueryDto> authorMap = findAuthorMap(scheduleIds);
 
-        return SchedulePageResponse.of(pageResult, totalScheduleCnt, sharedScheduleCnt);
+        Page<ScheduleInfoResponse> responsePage = toScheduleInfoPage(scheduleInfoPage, thumbnailMap, authorMap);
+
+        long totalScheduleCnt = travelScheduleRepository.countByMemberId(memberId);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedByMemberId(memberId);
+
+        return SchedulePageResponse.of(responsePage, totalScheduleCnt, sharedScheduleCnt);
     }
 
 
     public SchedulePageResponse<ScheduleInfoResponse> searchSharedTravelSchedules(int page, String keyword, Long memberId) {
         Pageable pageable = PageUtils.schedulePageable(page);
-        Page<ScheduleInfoQueryDto> schedulePage = travelScheduleRepository.searchSharedTravelSchedules(pageable, keyword, memberId);
-        Page<ScheduleInfoResponse> pageResult = toScheduleInfoPage(schedulePage);
+        Page<ScheduleInfoQueryDto> scheduleInfoPage = travelScheduleRepository.searchSharedByMemberId(pageable, keyword, memberId);
 
-        long totalScheduleCnt = travelScheduleRepository.countTravelSchedules(memberId);
-        long sharedScheduleCnt = travelScheduleRepository.countSharedTravelSchedules(memberId);
+        Set<Long> scheduleIds = extractScheduleIds(scheduleInfoPage.getContent());
+        Map<Long, String> thumbnailMap = findThumbnailMap(scheduleIds);
+        Map<Long, AuthorQueryDto> authorMap = findAuthorMap(scheduleIds);
 
-        return SchedulePageResponse.of(pageResult, totalScheduleCnt, sharedScheduleCnt);
-    }
+        Page<ScheduleInfoResponse> responsePage = toScheduleInfoPage(scheduleInfoPage, thumbnailMap, authorMap);
 
+        long totalScheduleCnt = travelScheduleRepository.countByMemberId(memberId);
+        long sharedScheduleCnt = travelScheduleRepository.countSharedByMemberId(memberId);
 
-    private Page<ScheduleInfoResponse> toScheduleInfoPage(Page<ScheduleInfoQueryDto> schedulePage){
-        List<ScheduleInfoResponse> scheduleInfoResponses = schedulePage.stream()
-                .map(this::toScheduleInfoResponse)
-                .collect(Collectors.toList());
-
-        return PageUtils.createPage(scheduleInfoResponses, schedulePage.getPageable(), schedulePage.getTotalElements());
-    }
-
-    private ScheduleInfoResponse toScheduleInfoResponse(ScheduleInfoQueryDto schedule){
-        String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(schedule.getThumbnailS3ObjectKey());
-        String authorProfileUrl = s3ObjectManager.generateS3ObjectUrl(schedule.getAuthorS3ObjectKey());
-        AuthorDTO authorDTO = AuthorDTO.of(schedule.getAuthorNickname(), authorProfileUrl);
-
-        return ScheduleInfoResponse.of(schedule, thumbnailUrl, authorDTO);
+        return SchedulePageResponse.of(responsePage, totalScheduleCnt, sharedScheduleCnt);
     }
 
 
@@ -228,6 +233,55 @@ public class TravelScheduleService {
     private TravelAttendee getAttendee(Long scheduleId, Long memberId) {
         return travelAttendeeRepository.findByTravelSchedule_ScheduleIdAndMember_MemberId(scheduleId, memberId)
                 .orElseThrow(() -> new ForbiddenScheduleException(ErrorCode.FORBIDDEN_ACCESS_SCHEDULE));
+    }
+
+
+    private Set<Long> extractScheduleIds(List<ScheduleInfoQueryDto> scheduleInfoQueryDtos) {
+        return scheduleInfoQueryDtos.stream()
+                .map(ScheduleInfoQueryDto::scheduleId)
+                .collect(Collectors.toSet());
+    }
+
+    private Map<Long, String> findThumbnailMap(Set<Long> scheduleIds) {
+        if (scheduleIds.isEmpty()){
+            return Collections.emptyMap();
+        }
+
+        List<ThumbnailQueryDto> thumbnails = travelRouteRepository.findThumbnailsByScheduleIds(scheduleIds);
+
+        Map<Long, String> thumbnailMap = new HashMap<>();
+        for (ThumbnailQueryDto thumbnail : thumbnails) {
+            thumbnailMap.put(thumbnail.scheduleId(), thumbnail.s3ObjectKey());
+        }
+
+        return thumbnailMap;
+    }
+
+    private Map<Long, AuthorQueryDto> findAuthorMap(Set<Long> scheduleIds) {
+        if (scheduleIds.isEmpty()){
+            return Collections.emptyMap();
+        }
+
+        List<AuthorQueryDto> authors = travelAttendeeRepository.findAuthorByScheduleIds(scheduleIds);
+
+        Map<Long, AuthorQueryDto> authorMap = new HashMap<>();
+        for (AuthorQueryDto author : authors) {
+            authorMap.put(author.scheduleId(), author);
+        }
+
+        return authorMap;
+    }
+
+    private Page<ScheduleInfoResponse> toScheduleInfoPage(Page<ScheduleInfoQueryDto> scheduleInfoPage, Map<Long, String> thumbnailMap, Map<Long, AuthorQueryDto> authorMap){
+        return scheduleInfoPage
+                .map(schedule -> {
+                    AuthorQueryDto author = authorMap.get(schedule.scheduleId());
+
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(thumbnailMap.get(schedule.scheduleId()));
+                    String authorProfileUrl = s3ObjectManager.generateS3ObjectUrl(author.profileS3ObjectKey());
+
+                    return ScheduleInfoResponse.of(schedule, thumbnailUrl, author.nickname(), authorProfileUrl);
+                });
     }
 
 

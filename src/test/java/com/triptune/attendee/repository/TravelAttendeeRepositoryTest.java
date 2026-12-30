@@ -2,6 +2,7 @@ package com.triptune.attendee.repository;
 
 import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.attendee.fixture.TravelAttendeeFixture;
+import com.triptune.attendee.repository.dto.AuthorQueryDto;
 import com.triptune.global.config.QuerydslConfig;
 import com.triptune.member.entity.Member;
 import com.triptune.member.fixture.MemberFixture;
@@ -22,11 +23,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.triptune.attendee.enums.AttendeePermission.*;
 import static com.triptune.attendee.enums.AttendeeRole.AUTHOR;
 import static com.triptune.attendee.enums.AttendeeRole.GUEST;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @DataJpaTest
 @Import({QuerydslConfig.class})
@@ -78,20 +81,6 @@ public class TravelAttendeeRepositoryTest {
     }
 
 
-    @Test
-    @DisplayName("일정 작성자 닉네임 조회")
-    void findAuthorNicknameByScheduleId(){
-        // given
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, READ));
-        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
-
-        // when
-        String response = travelAttendeeRepository.findAuthorNicknameByScheduleId(schedule1.getScheduleId());
-
-        // then
-        assertThat(response).isEqualTo(member1.getNickname());
-    }
 
     @Test
     @DisplayName("일정 id 기준으로 참석자들 조회")
@@ -231,5 +220,27 @@ public class TravelAttendeeRepositoryTest {
 
     }
 
+    @Test
+    @DisplayName("일정 id 로 작성자 정보 조회")
+    void findAuthorByScheduleIds() {
+        // given
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule1, member1));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule2, member2));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createGuestAttendee(schedule2, member1, READ));
+        travelAttendeeRepository.save(TravelAttendeeFixture.createAuthorAttendee(schedule3, member2));
+
+        // when
+        List<AuthorQueryDto> response = travelAttendeeRepository.findAuthorByScheduleIds(Set.of(schedule1.getScheduleId(), schedule2.getScheduleId(), schedule3.getScheduleId()));
+
+        // then
+        assertThat(response).hasSize(3)
+                .extracting(AuthorQueryDto::scheduleId, AuthorQueryDto::nickname, AuthorQueryDto::profileS3ObjectKey)
+                .containsExactly(
+                        tuple(schedule1.getScheduleId(), member1.getNickname(), member1.getProfileImage().getS3ObjectKey()),
+                        tuple(schedule2.getScheduleId(), member2.getNickname(), member2.getProfileImage().getS3ObjectKey()),
+                        tuple(schedule3.getScheduleId(), member2.getNickname(), member2.getProfileImage().getS3ObjectKey())
+                );
+
+    }
 
 }

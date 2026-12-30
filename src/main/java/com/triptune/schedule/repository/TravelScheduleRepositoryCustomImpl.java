@@ -5,8 +5,6 @@ import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
-import com.querydsl.jpa.JPAExpressions;
-import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.triptune.attendee.entity.QTravelAttendee;
 import com.triptune.attendee.enums.AttendeePermission;
@@ -14,8 +12,8 @@ import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.global.util.PageUtils;
 import com.triptune.member.entity.QMember;
 import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
-import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
+import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,10 +22,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 import static com.triptune.attendee.entity.QTravelAttendee.travelAttendee;
-import static com.triptune.member.entity.QMember.member;
-import static com.triptune.route.entity.QTravelRoute.travelRoute;
 import static com.triptune.schedule.entity.QTravelSchedule.travelSchedule;
-import static com.triptune.travel.entity.QTravelImage.travelImage;
 
 @Repository
 @RequiredArgsConstructor
@@ -36,16 +31,12 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     private final JPAQueryFactory jpaQueryFactory;
 
     @Override
-    public Page<ScheduleInfoQueryDto> findTravelSchedules(Pageable pageable, Long memberId) {
-        QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
-
+    public Page<ScheduleInfoQueryDto> findAllByMemberId(Pageable pageable, Long memberId) {
         List<ScheduleInfoQueryDto> travelSchedules = jpaQueryFactory
-                .select(selectScheduleInfo(authorAttendee))
+                .select(selectScheduleInfo())
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .on(memberIdEq(memberId))
-                .join(travelSchedule.travelAttendees, authorAttendee)
-                .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
                 .orderBy(
                         travelSchedule.updatedAt.desc(),
                         travelSchedule.scheduleId.desc()
@@ -55,29 +46,25 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .fetch();
 
 
-        long totalElements = countTravelSchedules(memberId);
+        long totalElements = countByMemberId(memberId);
 
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
 
     @Override
-    public Long countTravelSchedules(Long memberId) {
+    public Long countByMemberId(Long memberId) {
         return countTotalElements(memberIdEq(memberId));
     }
 
 
     @Override
-    public Page<ScheduleInfoQueryDto> findSharedTravelSchedules(Pageable pageable, Long memberId) {
-        QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
-
+    public Page<ScheduleInfoQueryDto> findSharedByMemberId(Pageable pageable, Long memberId) {
         List<ScheduleInfoQueryDto> travelSchedules = jpaQueryFactory
-                .select(selectScheduleInfo(authorAttendee))
+                .select(selectScheduleInfo())
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .on(memberIdEq(memberId))
-                .join(travelSchedule.travelAttendees, authorAttendee)
-                .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
                 .where(isSharedSchedule())
                 .orderBy(
                         travelSchedule.updatedAt.desc(),
@@ -88,28 +75,24 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 .fetch();
 
 
-        long totalElements = countSharedTravelSchedules(memberId);
+        long totalElements = countSharedByMemberId(memberId);
 
         return PageUtils.createPage(travelSchedules, pageable, totalElements);
     }
 
 
     @Override
-    public Long countSharedTravelSchedules(Long memberId) {
+    public Long countSharedByMemberId(Long memberId) {
         return countTotalElements(memberIdEq(memberId), isSharedSchedule());
     }
 
     @Override
-    public Page<ScheduleInfoQueryDto> searchTravelSchedules(Pageable pageable, String keyword, Long memberId) {
-        QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
-
+    public Page<ScheduleInfoQueryDto> searchByMemberId(Pageable pageable, String keyword, Long memberId) {
         List<ScheduleInfoQueryDto> content = jpaQueryFactory
-                .select(selectScheduleInfo(authorAttendee))
+                .select(selectScheduleInfo())
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .on(memberIdEq(memberId))
-                .join(travelSchedule.travelAttendees, authorAttendee)
-                .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
                 .where(scheduleNameContains(keyword))
                 .orderBy(
                         accuracyOrder(keyword),
@@ -127,16 +110,12 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
 
     @Override
-    public Page<ScheduleInfoQueryDto> searchSharedTravelSchedules(Pageable pageable, String keyword, Long memberId) {
-        QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
-
+    public Page<ScheduleInfoQueryDto> searchSharedByMemberId(Pageable pageable, String keyword, Long memberId) {
         List<ScheduleInfoQueryDto> content = jpaQueryFactory
-                .select(selectScheduleInfo(authorAttendee))
+                .select(selectScheduleInfo())
                 .from(travelSchedule)
                 .join(travelSchedule.travelAttendees, travelAttendee)
                 .on(memberIdEq(memberId))
-                .join(travelSchedule.travelAttendees, authorAttendee)
-                .on(authorAttendee.role.eq(AttendeeRole.AUTHOR))
                 .where(
                         isSharedSchedule(),
                         scheduleNameContains(keyword))
@@ -155,7 +134,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
 
 
     @Override
-    public Page<ScheduleOverviewResponse> findEnableEditTravelSchedules(Pageable pageable, Long memberId) {
+    public Page<ScheduleOverviewResponse> findEnableEditByMemberId(Pageable pageable, Long memberId) {
         QTravelAttendee authorAttendee = new QTravelAttendee("authorAttendee");
         QMember authorMember = new QMember("authorMember");
 
@@ -185,20 +164,6 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     }
 
 
-    private JPQLQuery<String> findThumbnailS3ObjectKey(){
-        return JPAExpressions
-                .select(travelImage.s3ObjectKey)
-                .from(travelRoute)
-                .leftJoin(travelRoute.travelPlace.travelImages, travelImage)
-                .on(travelImage.isThumbnail.isTrue())
-                .where(
-                        travelRoute.travelSchedule.scheduleId.eq(travelSchedule.scheduleId),
-                        travelRoute.routeOrder.eq(1)
-                );
-    }
-
-
-
     private Long countTotalElements(BooleanExpression... conditions){
         return jpaQueryFactory
                 .select(travelSchedule.scheduleId.countDistinct())
@@ -209,7 +174,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
     }
 
 
-    private ConstructorExpression<ScheduleInfoQueryDto> selectScheduleInfo(QTravelAttendee authorAttendee){
+    private ConstructorExpression<ScheduleInfoQueryDto> selectScheduleInfo(){
         return Projections.constructor(ScheduleInfoQueryDto.class,
                 travelSchedule.scheduleId,
                 travelAttendee.role,
@@ -217,10 +182,7 @@ public class TravelScheduleRepositoryCustomImpl implements TravelScheduleReposit
                 travelSchedule.startDate,
                 travelSchedule.endDate,
                 travelSchedule.createdAt,
-                travelSchedule.updatedAt,
-                findThumbnailS3ObjectKey(),
-                authorAttendee.member.nickname,
-                authorAttendee.member.profileImage.s3ObjectKey);
+                travelSchedule.updatedAt);
     }
 
 
