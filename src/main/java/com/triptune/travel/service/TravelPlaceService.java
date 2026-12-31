@@ -39,24 +39,31 @@ public class TravelPlaceService {
     private final S3ObjectManager s3ObjectManager;
 
 
-    public Page<PlaceDistanceResponse> getNearByTravelPlaces(int page, Long memberId, PlaceLocationRequest locationRequest) {
+    public Page<PlaceDistanceResponse> getTravelPlacesWithLocation(int page, Long memberId, PlaceLocationRequest locationRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.findNearByTravelPlaces(pageable, locationRequest, RADIUS_SIZE);
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.findAllByLocation(pageable, locationRequest, RADIUS_SIZE);
         return toPlaceDistanceResponse(placePage, memberId);
 
     }
 
 
+    public Page<PlaceDistanceResponse> getTravelPlacesWithoutLocation(int page, Long memberId) {
+        Pageable pageable = PageUtils.defaultPageable(page);
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.findAllByJungGu(pageable);
+        return toPlaceDistanceResponse(placePage, memberId);
+
+    }
+
     public Page<PlaceDistanceResponse> searchTravelPlacesWithLocation(int page, Long memberId, PlaceSearchRequest searchRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchTravelPlacesWithLocation(pageable, searchRequest);
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchByLocation(pageable, searchRequest);
         return toPlaceDistanceResponse(placePage, memberId);
     }
 
 
     public Page<PlaceDistanceResponse> searchTravelPlacesWithoutLocation(int page, Long memberId, PlaceSearchRequest searchRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, searchRequest.getKeyword());
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchByJungGu(pageable, searchRequest.getKeyword());
         return toPlaceDistanceResponse(placePage, memberId);
     }
 
@@ -115,13 +122,13 @@ public class TravelPlaceService {
 
     public Page<PlaceResponse> getTravelPlacesByJungGu(int page) {
         Pageable pageable = PageUtils.travelPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.findNearbyTravelPlacesFromJungGu(pageable);
+        Page<PlaceQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
         return toPlaceResponse(placePage);
     }
 
     public Page<PlaceResponse> searchTravelPlaces(int page, String keyword) {
         Pageable pageable = PageUtils.travelPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.searchTravelPlaces(pageable, keyword);
+        Page<PlaceQueryDto> placePage = travelPlaceRepository.searchAll(pageable, keyword);
         return toPlaceResponse(placePage);
     }
 
@@ -136,7 +143,7 @@ public class TravelPlaceService {
     }
 
     public List<PlaceSimpleResponse> getPopularTravelPlacesByCity(CityType cityType) {
-        List<PlaceSimpleQueryDto> places = travelPlaceRepository.findPopularTravelPlaces(cityType);
+        List<PlaceSimpleQueryDto> places = travelPlaceRepository.findPopular(cityType);
         return toPlaceSimpleResponse(places);
     }
 

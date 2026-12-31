@@ -840,7 +840,7 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelPlaceRepository.findNearbyTravelPlacesFromJungGu(any(Pageable.class)))
+        when(travelPlaceRepository.findAllByJungGuWithoutDistance(any(Pageable.class)))
                 .thenReturn(placePages);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
@@ -879,7 +879,7 @@ public class TravelScheduleServiceTest {
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
-        when(travelPlaceRepository.findNearbyTravelPlacesFromJungGu(any(Pageable.class)))
+        when(travelPlaceRepository.findAllByJungGuWithoutDistance(any(Pageable.class)))
                 .thenReturn(placePages);
 
         // when

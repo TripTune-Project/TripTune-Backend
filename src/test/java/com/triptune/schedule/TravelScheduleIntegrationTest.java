@@ -117,18 +117,19 @@ public class TravelScheduleIntegrationTest {
         Country country = countryRepository.save(CountryFixture.createCountry());
         City city = cityRepository.save(CityFixture.createSeoul(country));
         District gangnam = districtRepository.save(DistrictFixture.createDistrict(city, "강남구"));
-        District jungGu = districtRepository.save(DistrictFixture.createDistrict(city, "중구"));
+        District junggu = districtRepository.save(DistrictFixture.createDistrict(city, "중구"));
         ContentType contentType = contentTypeRepository.save(ContentTypeFixture.createContentType(ATTRACTIONS));
 
         place1WithThumb = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
+                TravelPlaceFixture.createTravelPlaceWithLocationAndJungguDistance(
                         country,
                         city,
                         gangnam,
                         contentType,
                         "여행지1",
                         37.49850,
-                        127.02820
+                        127.02820,
+                        0.1
                 )
         );
         TravelImage place1Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(place1WithThumb, "test1", true));
@@ -136,14 +137,15 @@ public class TravelScheduleIntegrationTest {
         place1ThumbUrl = S3Fixture.createS3ObjectUrl(place1Thumb.getS3ObjectKey());
 
         place2WithThumb = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
+                TravelPlaceFixture.createTravelPlaceWithLocationAndJungguDistance(
                         country,
                         city,
-                        jungGu,
+                        junggu,
                         contentType,
                         "여행지2",
                         37.56420,
-                        126.99800
+                        126.99800,
+                        0
                 )
         );
         TravelImage place2Thumb = travelImageRepository.save(TravelImageFixture.createTravelImage(place2WithThumb, "test1", true));
@@ -151,14 +153,15 @@ public class TravelScheduleIntegrationTest {
         place2ThumbUrl = S3Fixture.createS3ObjectUrl(place2Thumb.getS3ObjectKey());
 
         placeWithoutThumb = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
+                TravelPlaceFixture.createTravelPlaceWithLocationAndJungguDistance(
                         country,
                         city,
                         gangnam,
                         contentType,
                         "여행지3",
                         37.49790,
-                        127.02760
+                        127.02760,
+                        0.3
                 )
         );
 
@@ -1009,16 +1012,16 @@ public class TravelScheduleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.totalElements").value(2))
-                .andExpect(jsonPath("$.data.content[0].district").value(placeWithoutThumb.getDistrict().getDistrictName()))
-                .andExpect(jsonPath("$.data.content[0].placeName").value(placeWithoutThumb.getPlaceName()))
+                .andExpect(jsonPath("$.data.content[0].district").value(place1WithThumb.getDistrict().getDistrictName()))
+                .andExpect(jsonPath("$.data.content[0].placeName").value(place1WithThumb.getPlaceName()))
                 .andExpect(jsonPath("$.data.content[0].longitude").exists())
                 .andExpect(jsonPath("$.data.content[0].latitude").exists())
-                .andExpect(jsonPath("$.data.content[0].thumbnailUrl", nullValue()))
-                .andExpect(jsonPath("$.data.content[1].district").value(place1WithThumb.getDistrict().getDistrictName()))
-                .andExpect(jsonPath("$.data.content[1].placeName").value(place1WithThumb.getPlaceName()))
+                .andExpect(jsonPath("$.data.content[0].thumbnailUrl").value(place1ThumbUrl))
+                .andExpect(jsonPath("$.data.content[1].district").value(placeWithoutThumb.getDistrict().getDistrictName()))
+                .andExpect(jsonPath("$.data.content[1].placeName").value(placeWithoutThumb.getPlaceName()))
                 .andExpect(jsonPath("$.data.content[1].longitude").exists())
                 .andExpect(jsonPath("$.data.content[1].latitude").exists())
-                .andExpect(jsonPath("$.data.content[1].thumbnailUrl").value(place1ThumbUrl))
+                .andExpect(jsonPath("$.data.content[1].thumbnailUrl", nullValue()))
                 ;
     }
 

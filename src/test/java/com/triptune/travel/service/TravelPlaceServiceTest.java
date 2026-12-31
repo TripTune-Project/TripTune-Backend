@@ -75,8 +75,8 @@ public class TravelPlaceServiceTest {
 
 
     @Test
-    @DisplayName("회원의 위치를 기반으로 여행지 목록을 조회")
-    void getNearByTravelPlaces_member(){
+    @DisplayName("회원의 위치를 기반으로 여행지 목록 조회")
+    void getTravelPlacesWithLocation_member(){
         // given
         TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithId(
                 1L,
@@ -112,7 +112,7 @@ public class TravelPlaceServiceTest {
 
         Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+        when(travelPlaceRepository.findAllByLocation(pageable, request, 5))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -121,49 +121,48 @@ public class TravelPlaceServiceTest {
 
 
         // when
-        Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, 1L, request);
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithLocation(1, 1L, request);
 
 
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus)
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, true),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false)
+                );
 
-        PlaceDistanceResponse first = content.get(0);
-        PlaceDistanceResponse second = content.get(1);
-
-        assertThat(first.getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(first.getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(first.getDistance()).isNotNull();
-        assertThat(first.isBookmarkStatus()).isTrue();
-
-        assertThat(second.getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(second.getThumbnailUrl()).isNull();
-        assertThat(second.getDistance()).isNotNull();
-        assertThat(second.isBookmarkStatus()).isFalse();
+        assertThat(content.get(0).getDistance()).isNotNull();
+        assertThat(content.get(1).getDistance()).isNotNull();
     }
 
     @Test
-    @DisplayName("회원의 위치를 기반으로 여행지 목록을 조회할 때, 데이터가 없는 경우")
-    void getNearByTravelPlaces_member_emptyResult(){
+    @DisplayName("회원의 위치를 기반으로 여행지 목록을 조회할 때 데이터가 없는 경우")
+    void getTravelPlacesWithLocation_member_emptyResult(){
         // given
         PlaceLocationRequest request = TravelPlaceFixture.createTravelLocationRequest(0.0, 0.0);
 
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+        when(travelPlaceRepository.findAllByLocation(pageable, request, 5))
                 .thenReturn(mockResponse);
 
         // when
-        Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, member.getMemberId(), request);
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithLocation(1, member.getMemberId(), request);
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
     }
 
     @Test
-    @DisplayName("비회원의 위치를 기반으로 여행지 목록을 조회")
-    void getNearByTravelPlaces_nonMember(){
+    @DisplayName("비회원의 위치를 기반으로 여행지 목록 조회")
+    void getTravelPlacesWithLocation_nonMember(){
         // given
         TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlace(
                 country,
@@ -195,45 +194,47 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+        when(travelPlaceRepository.findAllByLocation(pageable, request, 5))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
 
         // when
-        Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, null, request);
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithLocation(1, null, request);
 
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus)
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, false),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false)
+                );
 
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(0).isBookmarkStatus()).isFalse();
         assertThat(content.get(0).getDistance()).isNotNull();
-
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
-        assertThat(content.get(1).isBookmarkStatus()).isFalse();
         assertThat(content.get(1).getDistance()).isNotNull();
     }
 
 
 
     @Test
-    @DisplayName("비회원의 위치를 기반으로 여행지 목록을 조회할 때, 데이터가 없는 경우")
-    void getNearByTravelPlaces_nonMember_emptyResult(){
+    @DisplayName("비회원의 위치를 기반으로 여행지 목록을 조회할 때 데이터가 없는 경우")
+    void getTravelPlacesWithLocation_nonMember_emptyResult(){
         // given
         PlaceLocationRequest request = TravelPlaceFixture.createTravelLocationRequest(0.0, 0.0);
 
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.findNearByTravelPlaces(pageable, request, 5))
+        when(travelPlaceRepository.findAllByLocation(pageable, request, 5))
                 .thenReturn(mockResponse);
 
         // when
-        Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(1, null, request);
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithLocation(1, null, request);
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
@@ -241,7 +242,163 @@ public class TravelPlaceServiceTest {
 
 
     @Test
-    @DisplayName("회원의 위치를 기반으로 여행지 검색할 때, 검색 결과가 존재하는 경우")
+    @DisplayName("회원의 위치 없이 여행지 목록 조회")
+    void getTravelPlacesWithoutLocation_member(){
+        // given
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                1L,
+                country,
+                seoul,
+                gangnam,
+                attractionContentType,
+                "여행지1",
+                0
+        );
+        TravelImage placeThumb = TravelImageFixture.createTravelImage(placeWithThumb, "test1", true);
+        TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
+        String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
+
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                2L,
+                country,
+                seoul,
+                gangnam,
+                sportsContentType,
+                "여행지2",
+                0.1
+        );
+
+        Pageable pageable = PageUtils.defaultPageable(1);
+        List<PlaceDistanceQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+        );
+        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
+
+        when(travelPlaceRepository.findAllByJungGu(pageable))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+        when(bookmarkRepository.findBookmarkedPlaceIds(eq(1L), any()))
+                .thenReturn(placeIds);
+
+
+        // when
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithoutLocation(1, 1L);
+
+
+        // then
+        List<PlaceDistanceResponse> content = response.getContent();
+        assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus,
+                        PlaceDistanceResponse::getDistance)
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, true, 0.0),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false, 0.1)
+                );
+    }
+
+    @Test
+    @DisplayName("회원의 위치 없이 여행지 목록을 조회할 때 데이터가 없는 경우")
+    void getTravelPlacesWithoutLocation_member_emptyResult(){
+        // given
+        Pageable pageable = PageUtils.defaultPageable(1);
+        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
+
+        when(travelPlaceRepository.findAllByJungGu(pageable))
+                .thenReturn(mockResponse);
+
+        // when
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithoutLocation(1, member.getMemberId());
+
+        // then
+        assertThat(response.getTotalElements()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("비회원의 위치 없이 여행지 목록 조회")
+    void getTravelPlacesWithoutLocation_nonMember(){
+        // given
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                country,
+                seoul,
+                gangnam,
+                attractionContentType,
+                "여행지1",
+                0
+        );
+        TravelImage placeThumb = TravelImageFixture.createTravelImage(placeWithThumb, "test1", true);
+        TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
+        String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
+
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                country,
+                seoul,
+                gangnam,
+                sportsContentType,
+                "여행지2",
+                0.1
+        );
+
+        Pageable pageable = PageUtils.defaultPageable(1);
+        List<PlaceDistanceQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+        );
+        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+
+        when(travelPlaceRepository.findAllByJungGu(pageable))
+                .thenReturn(mockResponse);
+        when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
+                .thenReturn(placeThumbUrl);
+
+        // when
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithoutLocation(1, null);
+
+        // then
+        List<PlaceDistanceResponse> content = response.getContent();
+        assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus,
+                        PlaceDistanceResponse::getDistance)
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, false, 0.0),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false, 0.1)
+                );
+    }
+
+
+
+    @Test
+    @DisplayName("비회원의 위치 없이 여행지 목록을 조회할 때 데이터가 없는 경우")
+    void getTravelPlacesWithoutLocation_nonMember_emptyResult(){
+        // given
+        Pageable pageable = PageUtils.defaultPageable(1);
+        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
+
+        when(travelPlaceRepository.findAllByJungGu(pageable))
+                .thenReturn(mockResponse);
+
+        // when
+        Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithoutLocation(1, null);
+
+        // then
+        assertThat(response.getTotalElements()).isEqualTo(0);
+    }
+
+
+
+    @Test
+    @DisplayName("회원의 위치를 기반으로 여행지 검색")
     void searchTravelPlacesWithLocation_member(){
         // given
         TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithId(
@@ -277,7 +434,7 @@ public class TravelPlaceServiceTest {
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
         Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+        when(travelPlaceRepository.searchByLocation(pageable, request))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -290,16 +447,23 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus
+                )
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, true),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false)
+                );
+
         assertThat(content.get(0).getDistance()).isNotNull();
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
         assertThat(content.get(1).getDistance()).isNotNull();
     }
 
     @Test
-    @DisplayName("회원의 위치를 기반으로 여행지 검색할 때, 검색 결과가 존재하지 않는 경우")
+    @DisplayName("회원의 위치를 기반으로 여행지 검색할 때 검색 결과가 존재하지 않는 경우")
     void searchTravelPlacesWithLocation_member_emptyResult(){
         // given
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest(37.49, 127.0, "ㅁㄴㅇㄹ");
@@ -307,7 +471,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+        when(travelPlaceRepository.searchByLocation(pageable, request))
                 .thenReturn(mockResponse);
 
         // when
@@ -352,7 +516,7 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+        when(travelPlaceRepository.searchByLocation(pageable, request))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -363,20 +527,23 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(0).getDistance()).isNotNull();
-        assertThat(content.get(0).isBookmarkStatus()).isFalse();
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus
+                ).containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, false),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false)
+                );
 
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
-        assertThat(content.get(1).isBookmarkStatus()).isFalse();
+        assertThat(content.get(0).getDistance()).isNotNull();
         assertThat(content.get(1).getDistance()).isNotNull();
     }
 
 
     @Test
-    @DisplayName("비회원의 위치를 기반으로 여행지를 검색할 때, 검색 결과가 존재하지 않는 경우")
+    @DisplayName("비회원의 위치를 기반으로 여행지를 검색할 때 검색 결과가 존재하지 않는 경우")
     void searchTravelPlacesWithLocation_nonMember_emptyResult(){
         // given
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest(37.49, 127.0, "ㅁㄴㅇㄹ");
@@ -384,7 +551,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request))
+        when(travelPlaceRepository.searchByLocation(pageable, request))
                 .thenReturn(mockResponse);
 
         // when
@@ -397,43 +564,43 @@ public class TravelPlaceServiceTest {
 
 
     @Test
-    @DisplayName("회원의 위치를 기반하지 않고 여행지를 검색할 때, 검색 결과가 존재하는 경우")
+    @DisplayName("회원의 위치 없이 여행지 검색")
     void searchTravelPlacesWithoutLocation_member(){
         // given
-        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithId(
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
                 1L,
                 country,
                 seoul,
                 gangnam,
                 attractionContentType,
-                "여행지1"
+                "여행지1",
+                0
         );
         TravelImage placeThumb = TravelImageFixture.createTravelImage(placeWithThumb, "test1", true);
         TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
         String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
 
-        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithIdAndLocation(
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
                 2L,
                 country,
                 seoul,
                 gangnam,
                 sportsContentType,
                 "여행지2",
-                12.333,
-                160.3333
+                0.1
         );
 
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest("여행지");
 
         Pageable pageable = PageUtils.defaultPageable(1);
         List<PlaceDistanceQueryDto> places = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithoutThumb, null)
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
         Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -446,14 +613,21 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus,
+                        PlaceDistanceResponse::getDistance
+                )
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, true, 0.0),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false, 0.1)
+                );
     }
 
     @Test
-    @DisplayName("회원의 위치를 기반하지 않고 검색할 때, 검색 결과가 존재하지 않는 경우")
+    @DisplayName("회원의 위치 없이 검색할 때 검색 결과가 존재하지 않는 경우")
     void searchTravelPlacesWithoutLocation_member_emptyResult(){
         // given
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest("ㅁㄴㅇㄹ");
@@ -461,7 +635,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
 
 
@@ -474,40 +648,40 @@ public class TravelPlaceServiceTest {
     }
 
     @Test
-    @DisplayName("비회원의 위치를 기반하지 않고 여행지를 검색할 때, 검색 결과가 존재하는 경우")
+    @DisplayName("비회원의 위치 없이 여행지 검색")
     void searchTravelPlacesWithoutLocation_nonMember(){
         // given
-        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlace(
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                 country,
                 seoul,
                 gangnam,
                 attractionContentType,
-                "여행지1"
+                "여행지1",
+                0
         );
         TravelImage placeThumb = TravelImageFixture.createTravelImage(placeWithThumb, "test1", true);
         TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
         String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
 
-        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithLocation(
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                 country,
                 seoul,
                 gangnam,
                 sportsContentType,
                 "여행지2",
-                12.333,
-                160.3333
+                0.1
         );
 
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest("여행지");
 
         Pageable pageable = PageUtils.defaultPageable(1);
         List<PlaceDistanceQueryDto> locations = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDto(placeWithoutThumb, null)
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -521,16 +695,22 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceDistanceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(0).isBookmarkStatus()).isFalse();
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
-        assertThat(content.get(1).isBookmarkStatus()).isFalse();
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceResponse::getPlaceName,
+                        PlaceDistanceResponse::getThumbnailUrl,
+                        PlaceDistanceResponse::isBookmarkStatus,
+                        PlaceDistanceResponse::getDistance
+                )
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl, false, 0.0),
+                        tuple(placeWithoutThumb.getPlaceName(), null, false, 0.1)
+                );
+
     }
 
     @Test
-    @DisplayName("비회원의 위치를 기반하지 않고 여행지를 검색할 때, 검색 결과가 존재하지 않는 경우")
+    @DisplayName("비회원의 위치 없이 여행지 검색할 때 검색 결과가 존재하지 않는 경우")
     void searchTravelPlacesWithoutLocation_nonMember_emptyResult(){
         // given
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest("ㅁㄴㅇㄹ");
@@ -538,7 +718,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchTravelPlacesWithoutLocation(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
 
         // when
@@ -695,23 +875,25 @@ public class TravelPlaceServiceTest {
     @DisplayName("중구 기준 여행지 조회")
     void getTravelPlacesByJungGu(){
         // given
-        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlace(
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                 country,
                 seoul,
                 gangnam,
                 attractionContentType,
-                "여행지1"
+                "여행지1",
+                0
         );
         TravelImage placeThumb = TravelImageFixture.createTravelImage(placeWithThumb, "test1", true);
         TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
         String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
 
-        TravelPlace placeWithoutThumb = TravelPlaceFixture.createLodgingTravelPlace(
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                 country,
                 seoul,
                 gangnam,
                 lodgingContentType,
-                "여행지2"
+                "여행지2",
+                0.1
         );
 
         Pageable pageable = PageUtils.travelPageable(1);
@@ -720,7 +902,7 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceQueryDto(placeWithoutThumb, null)
         );
 
-        when(travelPlaceRepository.findNearbyTravelPlacesFromJungGu(any()))
+        when(travelPlaceRepository.findAllByJungGuWithoutDistance(any()))
                 .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -731,19 +913,24 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
+        assertThat(content)
+                .extracting(
+                        PlaceResponse::getPlaceName,
+                        PlaceResponse::getThumbnailUrl
+                )
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl),
+                        tuple(placeWithoutThumb.getPlaceName(), null)
+                );
     }
 
     @Test
     @DisplayName("중구 기준 여행지 조회 시 여행지 데이터 없는 경우")
-    void getTravelPlacesByJungGuWithoutData(){
+    void getTravelPlacesByJungGu_emptyResult(){
         // given
         Pageable pageable = PageUtils.travelPageable(1);
 
-        when(travelPlaceRepository.findNearbyTravelPlacesFromJungGu(any()))
+        when(travelPlaceRepository.findAllByJungGuWithoutDistance(any()))
                 .thenReturn(PageUtils.createPage(Collections.emptyList(), pageable, 0));
 
         // when
@@ -757,7 +944,7 @@ public class TravelPlaceServiceTest {
 
     @Test
     @DisplayName("여행지 검색")
-    void searchTravelPlacesWithLocation(){
+    void searchTravelPlaces(){
         // given
         String keyword = "여행";
 
@@ -786,7 +973,7 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceQueryDto(placeWithoutThumb, null)
         );
 
-        when(travelPlaceRepository.searchTravelPlaces(pageable, keyword))
+        when(travelPlaceRepository.searchAll(pageable, keyword))
                 .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -797,21 +984,23 @@ public class TravelPlaceServiceTest {
         // then
         List<PlaceResponse> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(placeWithThumb.getPlaceName());
-        assertThat(content.get(0).getAddress()).isEqualTo(placeWithThumb.getAddress());
-        assertThat(content.get(0).getThumbnailUrl()).isEqualTo(placeThumbUrl);
-        assertThat(content.get(1).getPlaceName()).isEqualTo(placeWithoutThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailUrl()).isNull();
+        assertThat(content)
+                .extracting(PlaceResponse::getPlaceName, PlaceResponse::getThumbnailUrl)
+                .containsExactly(
+                        tuple(placeWithThumb.getPlaceName(), placeThumbUrl),
+                        tuple(placeWithoutThumb.getPlaceName(), null)
+                );
+
     }
 
     @Test
     @DisplayName("여행지 검색 시 검색 결과 존재하지 않는 경우")
-    void searchTravelPlacesWithLocationWithoutData(){
+    void searchTravelPlaces_emptyResult(){
         // given
         String keyword = "ㅁㄴㅇㄹ";
         Pageable pageable = PageUtils.travelPageable(1);
 
-        when(travelPlaceRepository.searchTravelPlaces(pageable, keyword))
+        when(travelPlaceRepository.searchAll(pageable, keyword))
                 .thenReturn(PageUtils.createPage(Collections.emptyList(), pageable, 0));
 
         // when
@@ -875,7 +1064,7 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(gangnamPlace2, null)
         );
 
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.ALL))
+        when(travelPlaceRepository.findPopular(CityType.ALL))
                 .thenReturn(mockResult);
         when(s3ObjectManager.generateS3ObjectUrl(busanThumb.getS3ObjectKey()))
                 .thenReturn(busanThumbUrl);
@@ -888,15 +1077,18 @@ public class TravelPlaceServiceTest {
         List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.ALL);
 
         // then
-        assertThat(response.size()).isEqualTo(4);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jeollaPlace.getPlaceName());
-        assertThat(response.get(0).getThumbnailUrl()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(busanPlace.getPlaceName());
-        assertThat(response.get(1).getThumbnailUrl()).isEqualTo(busanThumbUrl);
-        assertThat(response.get(2).getPlaceName()).isEqualTo(gangnamPlace1.getPlaceName());
-        assertThat(response.get(2).getThumbnailUrl()).isEqualTo(gangnam1ThumbUrl);
-        assertThat(response.get(3).getPlaceName()).isEqualTo(gangnamPlace2.getPlaceName());
-        assertThat(response.get(3).getThumbnailUrl()).isNull();
+        assertThat(response)
+                .hasSize(4)
+                .extracting(
+                        PlaceSimpleResponse::getPlaceName,
+                        PlaceSimpleResponse::getThumbnailUrl
+                )
+                .containsExactly(
+                        tuple(jeollaPlace.getPlaceName(), null),
+                        tuple(busanPlace.getPlaceName(), busanThumbUrl),
+                        tuple(gangnamPlace1.getPlaceName(), gangnam1ThumbUrl),
+                        tuple(gangnamPlace2.getPlaceName(), null)
+                );
     }
 
     @Test
@@ -930,7 +1122,7 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceSimpleQueryDto(jeollaPlace1, jeolla1Thumb.getS3ObjectKey())
         );
 
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
+        when(travelPlaceRepository.findPopular(CityType.JEOLLA))
                 .thenReturn(mockResult);
         when(s3ObjectManager.generateS3ObjectUrl(jeolla1Thumb.getS3ObjectKey()))
                 .thenReturn(jeolla1ThumbUrl);
@@ -941,11 +1133,16 @@ public class TravelPlaceServiceTest {
         List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
 
         // then
-        assertThat(response.size()).isEqualTo(2);
-        assertThat(response.get(0).getPlaceName()).isEqualTo(jeollaPlace2.getPlaceName());
-        assertThat(response.get(0).getThumbnailUrl()).isNull();
-        assertThat(response.get(1).getPlaceName()).isEqualTo(jeollaPlace1.getPlaceName());
-        assertThat(response.get(1).getThumbnailUrl()).isEqualTo(jeolla1ThumbUrl);
+        assertThat(response)
+                .hasSize(2)
+                .extracting(
+                        PlaceSimpleResponse::getPlaceName,
+                        PlaceSimpleResponse::getThumbnailUrl
+                )
+                .containsExactly(
+                        tuple(jeollaPlace2.getPlaceName(), null),
+                        tuple(jeollaPlace1.getPlaceName(), jeolla1ThumbUrl)
+                );
     }
 
 
@@ -953,7 +1150,7 @@ public class TravelPlaceServiceTest {
     @DisplayName("인기 여행지 조회 시 데이터 없는 경우")
     void findPopularTravelPlacesByCity_empty(){
         // given
-        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
+        when(travelPlaceRepository.findPopular(CityType.JEOLLA))
                 .thenReturn(Collections.emptyList());
 
         // when

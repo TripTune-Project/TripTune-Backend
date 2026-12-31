@@ -68,8 +68,8 @@ public class TravelPlaceRepositoryTest {
 
 
     @Test
-    @DisplayName("위치 정보에 따른 여행지 목록 조회 시 데이터 존재하는 경우")
-    void findNearByTravelPlaceList_withData(){
+    @DisplayName("여행지 목록 조회 - 사용자 위치 정보 포함")
+    void findAllByLocation(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithLocation(
@@ -102,14 +102,12 @@ public class TravelPlaceRepositoryTest {
         int radius = 5;   // 5km 이내
 
         // when
-        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findNearByTravelPlaces(pageable, placeLocationRequest, radius);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findAllByLocation(pageable, placeLocationRequest, radius);
 
         // then
         List<PlaceDistanceQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getCity()).isEqualTo(jungguPlace.getCity().getCityName());
         assertThat(content.get(0).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
-        assertThat(content.get(0).getAddress()).isEqualTo(jungguPlace.getAddress());
         assertThat(content.get(0).getDistance()).isNotNull();
         assertThat(content.get(0).getThumbnailS3ObjectKey()).isNull();
         assertThat(content.get(1).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
@@ -117,10 +115,10 @@ public class TravelPlaceRepositoryTest {
         assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
     }
 
-    // TODO: 수정 후 다시 테스트(현재: 반경 5km 라서 데이터 안나옴, 수정 후: 반경에 상관없이 데이터 나와야함)
+
     @Test
-    @DisplayName("위치 정보에 따른 여행지 목록을 조회하며 조회 결과가 없는 경우")
-    void findNearByTravelPlaceList_emptyResult(){
+    @DisplayName("여행지 목록 조회 시 결과 없는 경우 - 사용자 위치 정보 포함")
+    void findAllByLocation_emptyResult(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -149,16 +147,81 @@ public class TravelPlaceRepositoryTest {
         int radius = 5;   // 5km 이내
 
         // when
-        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findNearByTravelPlaces(pageable, placeLocationRequest, radius);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findAllByLocation(pageable, placeLocationRequest, radius);
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
     }
 
+
     @Test
-    @DisplayName("키워드와 위치를 이용해 검색 시 검색 결과에 데이터가 존재하는 경우")
-    void searchTravelPlacesWithLocation_withData(){
+    @DisplayName("여행지 목록 조회 - 사용자 위치 정보 미포함(중구)")
+    void findAllByJungGu(){
+        // given
+        TravelPlace gangnamPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        gangnam,
+                        attractionContentType,
+                        "여행지1",
+                        0.1
+                )
+        );
+        TravelImage gangnamThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
+        travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test2", false));
+
+        TravelPlace jungguPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        junggu,
+                        sportsContentType,
+                        "여행지2",
+                        0
+                )
+        );
+
+        Pageable pageable = PageUtils.defaultPageable(1);
+
+        // when
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findAllByJungGu(pageable);
+
+        // then
+        List<PlaceDistanceQueryDto> content = response.getContent();
+        assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceQueryDto::getPlaceName,
+                        PlaceDistanceQueryDto::getDistance,
+                        PlaceDistanceQueryDto::getThumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(jungguPlace.getPlaceName(), 0.0, null),
+                        tuple(gangnamPlace.getPlaceName(), 0.1, gangnamThumb.getS3ObjectKey())
+                );
+    }
+
+
+    @Test
+    @DisplayName("여행지 목록 조회 시 결과 없는 경우 - 사용자 위치 정보 미포함(중구)")
+    void findAllByJungGu_emptyResult(){
+        // given
+        Pageable pageable = PageUtils.defaultPageable(1);
+
+        // when
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.findAllByJungGu(pageable);
+
+        // then
+        assertThat(response.getTotalElements()).isEqualTo(0);
+        assertThat(response.getContent()).isEmpty();
+    }
+
+
+    @Test
+    @DisplayName("여행지 검색 - 사용자 위치 정보 포함")
+    void searchByLocation(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithLocation(
@@ -190,7 +253,7 @@ public class TravelPlaceRepositoryTest {
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest(37.4970465429, 127.0281573537, "강남");
 
         // when
-        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchByLocation(pageable, request);
 
         // then
         List<PlaceDistanceQueryDto> content = response.getContent();
@@ -203,8 +266,8 @@ public class TravelPlaceRepositoryTest {
 
 
     @Test
-    @DisplayName("키워드와 위치를 이용해 검색 시 검색결과가 존재하지 않는 경우")
-    void searchTravelPlacesWithLocation_emptyResult(){
+    @DisplayName("여행지 검색 시 결과 없는 경우 - 사용자 위치 정보 포함")
+    void searchByLocation_emptyResult(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlaceWithLocation(
@@ -235,88 +298,89 @@ public class TravelPlaceRepositoryTest {
         PlaceSearchRequest request = TravelPlaceFixture.createTravelSearchRequest(37.4970465429, 127.0281573537, "ㅁㄴㅇㄹ");
 
         // when
-        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchTravelPlacesWithLocation(pageable, request);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchByLocation(pageable, request);
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
     }
 
+
+
     @Test
-    @DisplayName("기본 여행지(중구) 조회 시 결과가 존재하는 경우")
-    void findDefaultTravelPlacesByJungGu_withData(){
+    @DisplayName("여행지 검색 - 사용자 위치 정보 미포함(중구)")
+    void searchByJungGu(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                         country,
                         city,
                         gangnam,
                         attractionContentType,
                         "여행지1",
-                        37.49850,
-                        127.02820
+                        0.1
                 )
         );
         TravelImage gangnamThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
         travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test2", false));
 
-        TravelPlace jungguPlace = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
+        travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
                         country,
                         city,
                         junggu,
                         sportsContentType,
                         "여행지2",
-                        37.56420,
-                        126.99800
+                        0
                 )
         );
-
-        City busan = cityRepository.save(CityFixture.createBusan(country));
-        District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
-        TravelPlace busanPlace = travelPlaceRepository.save(
-                TravelPlaceFixture.createTravelPlaceWithLocation(
-                        country,
-                        busan,
-                        busanDistrict,
-                        attractionContentType,
-                        "부산 여행지",
-                        35.15830,
-                        129.06010
-                )
-        );
-        TravelImage busanThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(busanPlace, "부산이미지1", true));
-        travelImageRepository.save(TravelImageFixture.createTravelImage(busanPlace, "부산이미지2", false));
 
         Pageable pageable = PageUtils.defaultPageable(1);
 
         // when
-        Page<PlaceQueryDto> response = travelPlaceRepository.findNearbyTravelPlacesFromJungGu(pageable);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchByJungGu(pageable, "강남");
 
         // then
-        List<PlaceQueryDto> content = response.getContent();
-        assertThat(response.getTotalElements()).isEqualTo(3);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
-        assertThat(content.get(0).getDistrict()).isEqualTo(jungguPlace.getDistrict().getDistrictName());
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(content.get(1).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(content.get(1).getDistrict()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
-        assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
-        assertThat(content.get(2).getPlaceName()).isEqualTo(busanPlace.getPlaceName());
-        assertThat(content.get(2).getDistrict()).isEqualTo(busanPlace.getDistrict().getDistrictName());
-        assertThat(content.get(2).getThumbnailS3ObjectKey()).isEqualTo(busanThumb.getS3ObjectKey());
-
+        List<PlaceDistanceQueryDto> content = response.getContent();
+        assertThat(response.getTotalElements()).isEqualTo(1);
+        assertThat(content.get(0).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
+        assertThat(content.get(0).getDistrict()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
+        assertThat(content.get(0).getDistance()).isEqualTo(0.1);
+        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
     }
 
 
     @Test
-    @DisplayName("기본 여행지(중구) 조회 시 검색결과가 존재하지 않는 경우")
-    void findDefaultTravelPlacesByJungGu_emptyResult(){
+    @DisplayName("여행지 검색 시 결과 존재하지 않는 경우 - 사용자 위치 정보 미포함(중구)")
+    void searchByJungGu_emptyResult(){
         // given
+        TravelPlace gangnamPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        gangnam,
+                        attractionContentType,
+                        "여행지1",
+                        0.1
+                )
+        );
+        travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
+        travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test2", false));
+
+        travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        junggu,
+                        sportsContentType,
+                        "여행지2",
+                        0
+                )
+        );
         Pageable pageable = PageUtils.defaultPageable(1);
 
         // when
-        Page<PlaceQueryDto> response = travelPlaceRepository.findNearbyTravelPlacesFromJungGu(pageable);
+        Page<PlaceDistanceQueryDto> response = travelPlaceRepository.searchByJungGu(pageable, "ㅁㄴㅇㄹ");
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
@@ -324,9 +388,10 @@ public class TravelPlaceRepositoryTest {
     }
 
 
+
     @Test
-    @DisplayName("키워드 이용해 검색 시 검색결과가 존재하는 경우")
-    void searchTravelPlaces_withData(){
+    @DisplayName("거리 정보 없는 여행지 검색")
+    void searchAll(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -355,7 +420,7 @@ public class TravelPlaceRepositoryTest {
         String keyword = "강남";
 
         // when
-        Page<PlaceQueryDto> response = travelPlaceRepository.searchTravelPlaces(pageable, keyword);
+        Page<PlaceQueryDto> response = travelPlaceRepository.searchAll(pageable, keyword);
 
         // then
         List<PlaceQueryDto> content = response.getContent();
@@ -366,8 +431,8 @@ public class TravelPlaceRepositoryTest {
     }
 
     @Test
-    @DisplayName("키워드 이용해 검색 시 검색결과가 존재하지 않는 경우")
-    void searchTravelPlaces_emptyResult(){
+    @DisplayName("거리 정보 없는 여행지 검색 시 결과 없는 경우")
+    void searchAll_emptyResult(){
         // given
         TravelPlace gangnamPlace = travelPlaceRepository.save(
                 TravelPlaceFixture.createTravelPlace(
@@ -394,12 +459,92 @@ public class TravelPlaceRepositoryTest {
         Pageable pageable = PageUtils.defaultPageable(1);
 
         // when
-        Page<PlaceQueryDto> response = travelPlaceRepository.searchTravelPlaces(pageable, "ㅁㄴㅇㄹ");
+        Page<PlaceQueryDto> response = travelPlaceRepository.searchAll(pageable, "ㅁㄴㅇㄹ");
 
         // then
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
     }
+
+
+    @Test
+    @DisplayName("거리 정보 없는 여행지 목록 조회 - 사용자 위치 정보 미포함(중구)")
+    void findAllByJungGuWithoutDistance(){
+        // given
+        TravelPlace gangnamPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        gangnam,
+                        attractionContentType,
+                        "여행지1",
+                        0.1
+                )
+        );
+        TravelImage gangnamThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test1", true));
+        travelImageRepository.save(TravelImageFixture.createTravelImage(gangnamPlace, "test2", false));
+
+        TravelPlace jungguPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        city,
+                        junggu,
+                        sportsContentType,
+                        "여행지2",
+                        0
+                )
+        );
+
+        City busan = cityRepository.save(CityFixture.createBusan(country));
+        District busanDistrict = districtRepository.save(DistrictFixture.createDistrict(busan, "금정구"));
+        TravelPlace busanPlace = travelPlaceRepository.save(
+                TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+                        country,
+                        busan,
+                        busanDistrict,
+                        attractionContentType,
+                        "부산 여행지",
+                        100000
+                )
+        );
+        TravelImage busanThumb = travelImageRepository.save(TravelImageFixture.createTravelImage(busanPlace, "부산이미지1", true));
+        travelImageRepository.save(TravelImageFixture.createTravelImage(busanPlace, "부산이미지2", false));
+
+        Pageable pageable = PageUtils.defaultPageable(1);
+
+        // when
+        Page<PlaceQueryDto> response = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
+
+        // then
+        List<PlaceQueryDto> content = response.getContent();
+        assertThat(response.getTotalElements()).isEqualTo(3);
+        assertThat(content.get(0).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
+        assertThat(content.get(0).getDistrict()).isEqualTo(jungguPlace.getDistrict().getDistrictName());
+        assertThat(content.get(0).getThumbnailS3ObjectKey()).isNull();
+        assertThat(content.get(1).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
+        assertThat(content.get(1).getDistrict()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
+        assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
+        assertThat(content.get(2).getPlaceName()).isEqualTo(busanPlace.getPlaceName());
+        assertThat(content.get(2).getDistrict()).isEqualTo(busanPlace.getDistrict().getDistrictName());
+        assertThat(content.get(2).getThumbnailS3ObjectKey()).isEqualTo(busanThumb.getS3ObjectKey());
+
+    }
+
+
+    @Test
+    @DisplayName("거리 정보 없는 여행지 목록 조회 시 결과 없는 경우 - 사용자 위치 정보 미포함(중구)")
+    void findAllByJungGuWithoutDistance_emptyResult(){
+        // given
+        Pageable pageable = PageUtils.defaultPageable(1);
+
+        // when
+        Page<PlaceQueryDto> response = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
+
+        // then
+        assertThat(response.getTotalElements()).isEqualTo(0);
+        assertThat(response.getContent()).isEmpty();
+    }
+
 
     @Test
     @DisplayName("인기 여행지 조회 - 전체")
@@ -460,7 +605,7 @@ public class TravelPlaceRepositoryTest {
         );
 
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopularTravelPlaces(CityType.ALL);
+        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopular(CityType.ALL);
 
         // then
         assertThat(response).hasSize(3)
@@ -535,7 +680,7 @@ public class TravelPlaceRepositoryTest {
 
 
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA);
+        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopular(CityType.JEOLLA);
 
         // then
         assertThat(response).hasSize(2)
@@ -570,7 +715,7 @@ public class TravelPlaceRepositoryTest {
         travelPlaceRepository.save(TravelPlaceFixture.createTravelPlace(country, city, junggu, sportsContentType, "여행지2"));
 
         // when
-        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA);
+        List<PlaceSimpleQueryDto> response = travelPlaceRepository.findPopular(CityType.JEOLLA);
 
         // then
         assertThat(response.size()).isEqualTo(0);
