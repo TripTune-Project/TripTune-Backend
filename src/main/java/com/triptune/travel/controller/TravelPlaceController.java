@@ -33,7 +33,12 @@ public class TravelPlaceController {
     public ApiResponse<PageResponse<PlaceDistanceResponse>> getNearByTravelPlaces(@RequestBody @Valid PlaceLocationRequest locationRequest,
                                                                                     @RequestParam int page){
         Long memberId = SecurityUtils.getAuthenticateMemberId();
-        Page<PlaceDistanceResponse> response = travelPlaceService.getNearByTravelPlaces(page, memberId, locationRequest);
+
+        boolean hasLocation = locationRequest.getLatitude() != null && locationRequest.getLongitude() != null;
+
+        Page<PlaceDistanceResponse> response = hasLocation
+                ? travelPlaceService.getTravelPlacesWithLocation(page, memberId, locationRequest)
+                : travelPlaceService.getTravelPlacesWithoutLocation(page, memberId);
         return ApiResponse.pageResponse(response);
     }
 

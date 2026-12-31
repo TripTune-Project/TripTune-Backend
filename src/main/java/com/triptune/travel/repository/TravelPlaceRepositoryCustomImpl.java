@@ -1,9 +1,6 @@
 package com.triptune.travel.repository;
 
-import com.querydsl.core.types.ConstructorExpression;
-import com.querydsl.core.types.Expression;
-import com.querydsl.core.types.OrderSpecifier;
-import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.*;
 import com.querydsl.core.types.dsl.*;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
@@ -21,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.querydsl.core.types.dsl.Expressions.constant;
@@ -40,9 +38,8 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> findNearByTravelPlaces(Pageable pageable, PlaceLocationRequest locationRequest, int radius) {
+    public Page<PlaceDistanceQueryDto> findAllByLocation(Pageable pageable, PlaceLocationRequest locationRequest, int radius) {
         NumberExpression<Double> haversineExpression = getDistanceExpression(locationRequest.getLatitude(), locationRequest.getLongitude());
-
         BooleanExpression loeCondition = haversineExpression.loe(radius);
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
@@ -54,68 +51,82 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .where(loeCondition)
                 .orderBy(
                         haversineExpression.asc(),
-                        travelPlace.placeId.desc()
-                )
+                        travelPlace.placeId.asc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
         long totalElements = countTotalElements(loeCondition);
+        return PageUtils.createPage(content, pageable, totalElements);
+    }
 
+    @Override
+    public Page<PlaceDistanceQueryDto> findAllByJungGu(Pageable pageable) {
+        List<PlaceDistanceQueryDto> content = jpaQueryFactory
+                .select(selectPlaceDistance(travelPlace.distanceFromJunggu))
+                .from(travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .orderBy(
+                        travelPlace.distanceFromJunggu.asc(),
+                        travelPlace.placeId.asc())
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
+
+        long totalElements = countTotalElements(null);
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
-
     @Override
-    public Page<PlaceDistanceQueryDto> searchTravelPlacesWithLocation(Pageable pageable, PlaceSearchRequest searchRequest) {
+    public Page<PlaceDistanceQueryDto> searchByLocation(Pageable pageable, PlaceSearchRequest searchRequest) {
         String keyword = searchRequest.getKeyword();
         BooleanExpression keywordCondition = keywordContains(keyword);
 
-        NumberExpression<Double> haversineExpression = getDistanceExpression(searchRequest.getLatitude(), searchRequest.getLongitude());
+        NumberExpression<Double> distanceExpression = getDistanceExpression(searchRequest.getLatitude(), searchRequest.getLongitude());
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(selectPlaceDistance(haversineExpression))
+                .select(selectPlaceDistance(distanceExpression))
                 .from(travelPlace)
                 .join(travelPlace.country, country)
                 .join(travelPlace.city, city)
                 .join(travelPlace.district, district)
                 .where(keywordCondition)
-                .orderBy(accuracyOrder(keyword))
+                .orderBy(accuracyOrder(keyword, distanceExpression.asc()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
         long totalElements = countTotalElements(keywordCondition);
-
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> searchTravelPlacesWithoutLocation(Pageable pageable, String keyword) {
+    public Page<PlaceDistanceQueryDto> searchByJungGu(Pageable pageable, String keyword) {
         BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(selectPlaceDistance(Expressions.nullExpression(Double.class)))
+                .select(selectPlaceDistance(travelPlace.distanceFromJunggu))
                 .from(travelPlace)
                 .join(travelPlace.country, country)
                 .join(travelPlace.city, city)
                 .join(travelPlace.district, district)
                 .where(keywordCondition)
-                .orderBy(accuracyOrder(keyword))
+                .orderBy(accuracyOrder(keyword, travelPlace.distanceFromJunggu.asc()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
         long totalElements = countTotalElements(keywordCondition);
-
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
     @Override
-    public Page<PlaceQueryDto> searchTravelPlaces(Pageable pageable, String keyword) {
+    public Page<PlaceQueryDto> searchAll(Pageable pageable, String keyword) {
         BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceQueryDto> content = jpaQueryFactory
@@ -125,7 +136,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .join(travelPlace.city, city)
                 .join(travelPlace.district, district)
                 .where(keywordCondition)
-                .orderBy(accuracyOrder(keyword))
+                .orderBy(accuracyOrder(keyword, null))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -137,12 +148,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceQueryDto> findNearbyTravelPlacesFromJungGu(Pageable pageable) {
-        double jungGuLatDeg = 37.56397;
-        double jungGuLongDeg = 126.997688;
-
-        NumberExpression<Double> haversineExpression = getDistanceExpression(jungGuLatDeg, jungGuLongDeg);
-
+    public Page<PlaceQueryDto> findAllByJungGuWithoutDistance(Pageable pageable) {
         List<PlaceQueryDto> content = jpaQueryFactory
                 .select(selectPlace())
                 .from(travelPlace)
@@ -150,7 +156,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .join(travelPlace.city, city)
                 .join(travelPlace.district, district)
                 .orderBy(
-                        haversineExpression.asc(),
+                        travelPlace.distanceFromJunggu.asc(),
                         travelPlace.placeId.desc()
                 )
                 .offset(pageable.getOffset())
@@ -165,7 +171,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public List<PlaceSimpleQueryDto> findPopularTravelPlaces(CityType cityType) {
+    public List<PlaceSimpleQueryDto> findPopular(CityType cityType) {
         return jpaQueryFactory
                 .select(selectPlaceSimple())
                 .from(travelPlace)
@@ -223,15 +229,6 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
 
-    private BooleanExpression themeTypeCondition(ThemeType themeType){
-        if (themeType == ThemeType.ALL){
-            return null;
-        }
-
-        return travelPlace.contentType.apiContentTypeCode.eq(themeType.getApiContentTypeCode());
-    }
-
-
     private BooleanExpression keywordContains(String keyword) {
         return country.countryName.contains(keyword)
                 .or(city.cityName.contains(keyword))
@@ -240,16 +237,22 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
 
-    private OrderSpecifier<?>[] accuracyOrder(String keyword){
-        return new OrderSpecifier[]{
+    private OrderSpecifier<?>[] accuracyOrder(String keyword, OrderSpecifier<?> distanceOrder){
+        List<OrderSpecifier<?>> orders = new ArrayList<>(List.of(
                 accuracyRank(travelPlace.placeName, keyword),
-                accuracyRank(country.countryName, keyword),
                 accuracyRank(city.cityName, keyword),
                 accuracyRank(district.districtName, keyword),
-                travelPlace.placeId.desc()
-        };
+                accuracyRank(country.countryName, keyword)
+        ));
 
+        if (distanceOrder != null){
+            orders.add(distanceOrder);
+        }
+
+        orders.add(travelPlace.placeId.asc());
+        return orders.toArray(new OrderSpecifier<?>[0]);
     }
+
 
     private OrderSpecifier<Integer> accuracyRank(StringExpression field, String keyword){
         return new CaseBuilder()

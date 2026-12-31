@@ -3,7 +3,6 @@ package com.triptune.schedule.service;
 import com.triptune.attendee.entity.TravelAttendee;
 import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.attendee.repository.dto.AuthorQueryDto;
-import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.chat.event.ChatDeleteEvent;
 import com.triptune.global.exception.DataNotFoundException;
 import com.triptune.global.message.ErrorCode;
@@ -24,7 +23,6 @@ import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
 import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import com.triptune.travel.dto.response.PlaceResponse;
 import com.triptune.travel.repository.TravelPlaceRepository;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
@@ -146,7 +144,7 @@ public class TravelScheduleService {
         TravelSchedule schedule = getSchedule(scheduleId);
 
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.findNearbyTravelPlacesFromJungGu(pageable);
+        Page<PlaceQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
 
         List<PlaceResponse> placeResponses = placePage.getContent().stream()
                 .map(place -> {

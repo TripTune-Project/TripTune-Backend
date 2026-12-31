@@ -71,10 +71,13 @@ public class TravelPlace extends BaseTimeEntity {
     @Column(name = "bookmark_cnt")
     private int bookmarkCnt;
 
+    @Column(name = "distance_from_junggu")
+    private Double distanceFromJunggu;
+
     @OneToMany(mappedBy = "travelPlace", fetch = FetchType.LAZY)
     private List<TravelImage> travelImages = new ArrayList<>();
 
-    private TravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
+    private TravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt, Double distanceFromJunggu) {
         this.country = country;
         this.city = city;
         this.district = district;
@@ -91,10 +94,11 @@ public class TravelPlace extends BaseTimeEntity {
         this.longitude = longitude;
         this.description = description;
         this.bookmarkCnt = bookmarkCnt;
+        this.distanceFromJunggu = distanceFromJunggu;
     }
 
 
-    public static TravelPlace createTravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt) {
+    public static TravelPlace createTravelPlace(Country country, City city, District district, ContentType contentType, String placeName, String address, String detailAddress, String useTime, String checkInTime, String checkOutTime, String homepage, String phoneNumber, double latitude, double longitude, String description, int bookmarkCnt, Double distanceFromJungGu) {
         return new TravelPlace(
                 country,
                 city,
@@ -111,7 +115,8 @@ public class TravelPlace extends BaseTimeEntity {
                 latitude,
                 longitude,
                 description,
-                bookmarkCnt
+                bookmarkCnt,
+                distanceFromJungGu
         );
 
     }

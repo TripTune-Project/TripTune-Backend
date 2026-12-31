@@ -137,7 +137,7 @@ public class TravelPlaceControllerTest {
                 placeDistances.size()
         );
 
-        given(travelPlaceService.getNearByTravelPlaces(anyInt(), anyLong(), any(PlaceLocationRequest.class)))
+        given(travelPlaceService.getTravelPlacesWithLocation(anyInt(), anyLong(), any(PlaceLocationRequest.class)))
                 .willReturn(response);
 
 
@@ -159,41 +159,6 @@ public class TravelPlaceControllerTest {
                 .andExpect(jsonPath("$.data.content[1].bookmarkStatus").value(true));
     }
 
-    @Test
-    @DisplayName("위치를 기반으로 여행지 목록을 조회 시 위도에 null 값이 들어와 400 반환")
-    void getNearByTravelPlaces_invalidNullLatitude() throws Exception {
-        // given
-        SecurityTestUtils.mockAuthentication(member);
-        PlaceLocationRequest request = TravelPlaceFixture.createTravelLocationRequest(null, 127.0281573537);
-
-        // when, then
-        mockMvc.perform(post("/api/travels")
-                        .param("page", "1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("위도는 필수 입력 값입니다.")));
-    }
-
-    @Test
-    @DisplayName("위치를 기반으로 여행지 목록을 조회 시 경도에 null 값이 들어와 400 반환")
-    void getNearByTravelPlaces_invalidNullLongitude() throws Exception {
-        // given
-        SecurityTestUtils.mockAuthentication(member);
-        PlaceLocationRequest request = TravelPlaceFixture.createTravelLocationRequest(37.4970465429, null);
-
-        // when, then
-        mockMvc.perform(post("/api/travels")
-                        .param("page", "1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("경도는 필수 입력 값입니다.")));
-    }
 
     @Test
     @DisplayName("회원의 위치를 기반으로 여행지 목록을 조회할 때, 데이터가 없는 경우")
@@ -208,7 +173,7 @@ public class TravelPlaceControllerTest {
                 0
         );
 
-        given(travelPlaceService.getNearByTravelPlaces(anyInt(), anyLong(), any(PlaceLocationRequest.class)))
+        given(travelPlaceService.getTravelPlacesWithLocation(anyInt(), anyLong(), any(PlaceLocationRequest.class)))
                 .willReturn(response);
 
         // when, then
@@ -262,7 +227,7 @@ public class TravelPlaceControllerTest {
                 placeDistances.size()
         );
 
-        given(travelPlaceService.getNearByTravelPlaces(anyInt(), isNull(), any(PlaceLocationRequest.class)))
+        given(travelPlaceService.getTravelPlacesWithLocation(anyInt(), isNull(), any(PlaceLocationRequest.class)))
                 .willReturn(response);
 
         // when, then
@@ -296,7 +261,7 @@ public class TravelPlaceControllerTest {
                 0
         );
 
-        given(travelPlaceService.getNearByTravelPlaces(anyInt(), isNull(), any(PlaceLocationRequest.class)))
+        given(travelPlaceService.getTravelPlacesWithLocation(anyInt(), isNull(), any(PlaceLocationRequest.class)))
                 .willReturn(response);
 
         // when, then
