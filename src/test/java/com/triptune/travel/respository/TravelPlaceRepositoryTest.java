@@ -105,12 +105,19 @@ public class TravelPlaceRepositoryTest {
         // then
         List<PlaceDistanceQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(2);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(jungguPlace.getPlaceName());
-        assertThat(content.get(0).getDistance()).isNotNull();
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isNull();
-        assertThat(content.get(1).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(content.get(1).getDistance()).isNotNull();
-        assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
+        assertThat(content)
+                .extracting(
+                        PlaceDistanceQueryDto::placeName,
+                        PlaceDistanceQueryDto::thumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(jungguPlace.getPlaceName(), null),
+                        tuple(gangnamPlace.getPlaceName(), gangnamThumb.getS3ObjectKey())
+                );
+
+        assertThat(content)
+                .extracting(PlaceDistanceQueryDto::distance)
+                .doesNotContainNull();
     }
 
 
@@ -256,10 +263,10 @@ public class TravelPlaceRepositoryTest {
         // then
         List<PlaceDistanceQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(1);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(content.get(0).getDistrict()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
-        assertThat(content.get(0).getDistance()).isNotNull();
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
+        assertThat(content.get(0).placeName()).isEqualTo(gangnamPlace.getPlaceName());
+        assertThat(content.get(0).district()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
+        assertThat(content.get(0).distance()).isNotNull();
+        assertThat(content.get(0).thumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
     }
 
 
@@ -341,10 +348,10 @@ public class TravelPlaceRepositoryTest {
         // then
         List<PlaceDistanceQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(1);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(content.get(0).getDistrict()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
-        assertThat(content.get(0).getDistance()).isEqualTo(0.1);
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
+        assertThat(content.get(0).placeName()).isEqualTo(gangnamPlace.getPlaceName());
+        assertThat(content.get(0).district()).isEqualTo(gangnamPlace.getDistrict().getDistrictName());
+        assertThat(content.get(0).distance()).isEqualTo(0.1);
+        assertThat(content.get(0).thumbnailS3ObjectKey()).isEqualTo(gangnamThumb.getS3ObjectKey());
     }
 
 
@@ -423,9 +430,9 @@ public class TravelPlaceRepositoryTest {
         // then
         List<PlaceQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(1);
-        assertThat(content.get(0).getDistrict()).contains(keyword);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(gangnamPlace.getPlaceName());
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(gangnamThumbnail.getS3ObjectKey());
+        assertThat(content.get(0).district()).contains(keyword);
+        assertThat(content.get(0).placeName()).isEqualTo(gangnamPlace.getPlaceName());
+        assertThat(content.get(0).thumbnailS3ObjectKey()).isEqualTo(gangnamThumbnail.getS3ObjectKey());
     }
 
     @Test
@@ -663,8 +670,8 @@ public class TravelPlaceRepositoryTest {
         // then
         assertThat(response).hasSize(3)
                 .extracting(
-                        PlaceCardQueryDto::getPlaceName,
-                        PlaceCardQueryDto::getThumbnailS3ObjectKey
+                        PlaceCardQueryDto::placeName,
+                        PlaceCardQueryDto::thumbnailS3ObjectKey
                 )
                 .containsExactly(
                         tuple(busanPlace.getPlaceName(), busanThumb.getS3ObjectKey()),
@@ -738,8 +745,8 @@ public class TravelPlaceRepositoryTest {
         // then
         assertThat(response).hasSize(2)
                 .extracting(
-                        PlaceCardQueryDto::getPlaceName,
-                        PlaceCardQueryDto::getThumbnailS3ObjectKey
+                        PlaceCardQueryDto::placeName,
+                        PlaceCardQueryDto::thumbnailS3ObjectKey
                 )
                 .containsExactly(
                         tuple(jeollaPlace2.getPlaceName(), jeolla2Thumbnail.getS3ObjectKey()),

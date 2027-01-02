@@ -28,15 +28,15 @@ public class BookmarkFixture {
     }
 
     public static PlaceBookmarkQueryDto createPlaceBookmarkQueryDto(TravelPlace place, String thumbnailS3ObjectKey) {
-        return PlaceBookmarkQueryDto.builder()
-                .placeId(place.getPlaceId())
-                .country(place.getCountry().getCountryName())
-                .city(place.getCity().getCityName())
-                .district(place.getDistrict().getDistrictName())
-                .address(place.getAddress())
-                .detailAddress(place.getDetailAddress())
-                .placeName(place.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .build();
+        return new PlaceBookmarkQueryDto(
+                place.getPlaceId(),
+                place.getCountry().getCountryName(),
+                place.getCity().getCityName(),
+                place.getDistrict().getDistrictName(),
+                place.getAddress(),
+                place.getDetailAddress(),
+                place.getPlaceName(),
+                thumbnailS3ObjectKey
+        );
     }
 }

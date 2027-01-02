@@ -4,7 +4,6 @@ import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.attendee.service.dto.AuthorDTO;
 import com.triptune.attendee.enums.AttendeeRole;
 import com.triptune.global.util.TimeUtils;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

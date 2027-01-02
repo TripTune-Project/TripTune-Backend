@@ -56,7 +56,7 @@ public class TravelRouteService {
         Page<RouteQueryDto> routePage = travelRouteRepository.findAllByScheduleId(pageable, scheduleId);
 
         Page<RouteResponse> pageResponse = routePage.map(route -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(route.getThumbnailS3ObjectKey());
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(route.thumbnailS3ObjectKey());
                     return RouteResponse.of(route, thumbnailUrl);
         });
 

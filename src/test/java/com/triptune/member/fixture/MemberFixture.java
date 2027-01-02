@@ -126,12 +126,6 @@ public class MemberFixture {
                 .build();
     }
 
-    public static LogoutRequest createLogoutRequest(String nickname){
-        return LogoutRequest.builder()
-                .nickname(nickname)
-                .build();
-
-    }
 
     public static FindPasswordRequest createFindPasswordRequest(String email){
         return FindPasswordRequest.builder()

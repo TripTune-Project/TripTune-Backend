@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 
 @DataJpaTest
@@ -154,14 +155,17 @@ class BookmarkRepositoryTest {
         );
 
         // then
-        List<PlaceBookmarkQueryDto> content = response.getContent();
         assertThat(response.getTotalElements()).isEqualTo(3);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(place3WithoutThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(null);
-        assertThat(content.get(1).getPlaceName()).isEqualTo(place2WithThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(place2Thumb.getS3ObjectKey());
-        assertThat(content.get(2).getPlaceName()).isEqualTo(place1WithThumb.getPlaceName());
-        assertThat(content.get(2).getThumbnailS3ObjectKey()).isEqualTo(place2Thumb.getS3ObjectKey());
+        assertThat(response.getContent())
+                .extracting(
+                        PlaceBookmarkQueryDto::placeName,
+                        PlaceBookmarkQueryDto::thumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(place3WithoutThumb.getPlaceName(), null),
+                        tuple(place2WithThumb.getPlaceName(), place2Thumb.getS3ObjectKey()),
+                        tuple(place1WithThumb.getPlaceName(), place2Thumb.getS3ObjectKey())
+                );
     }
 
     @Test
@@ -177,14 +181,16 @@ class BookmarkRepositoryTest {
         Page<PlaceBookmarkQueryDto> response = bookmarkRepository.findSortedMemberBookmarks(member.getMemberId(), pageable, BookmarkSortType.NAME);
 
         // then
-        List<PlaceBookmarkQueryDto> content = response.getContent();
-        assertThat(response.getTotalElements()).isEqualTo(3);
-        assertThat(content.get(0).getPlaceName()).isEqualTo(place1WithThumb.getPlaceName());
-        assertThat(content.get(0).getThumbnailS3ObjectKey()).isEqualTo(place1Thumb.getS3ObjectKey());
-        assertThat(content.get(1).getPlaceName()).isEqualTo(place2WithThumb.getPlaceName());
-        assertThat(content.get(1).getThumbnailS3ObjectKey()).isEqualTo(place2Thumb.getS3ObjectKey());
-        assertThat(content.get(2).getPlaceName()).isEqualTo(place3WithoutThumb.getPlaceName());
-        assertThat(content.get(2).getThumbnailS3ObjectKey()).isEqualTo(null);
+        assertThat(response.getContent())
+                .extracting(
+                        PlaceBookmarkQueryDto::placeName,
+                        PlaceBookmarkQueryDto::thumbnailS3ObjectKey
+                )
+                .containsExactly(
+                        tuple(place1WithThumb.getPlaceName(), place1Thumb.getS3ObjectKey()),
+                        tuple(place2WithThumb.getPlaceName(), place2Thumb.getS3ObjectKey()),
+                        tuple(place3WithoutThumb.getPlaceName(), null)
+                );
     }
 
     @Test

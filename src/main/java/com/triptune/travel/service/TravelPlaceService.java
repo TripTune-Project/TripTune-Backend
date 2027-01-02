@@ -179,7 +179,7 @@ public class TravelPlaceService {
 
     private Page<PlaceDistanceResponse> toPlaceDistanceResponse(Page<PlaceDistanceQueryDto> placePage){
         return placePage.map(place -> {
-            String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+            String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.thumbnailS3ObjectKey());
             return PlaceDistanceResponse.of(place, thumbnailUrl);
         });
     }
@@ -213,7 +213,7 @@ public class TravelPlaceService {
 
     private Page<PlaceResponse> toPlaceResponse(Page<PlaceQueryDto> placePage){
         return placePage.map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.thumbnailS3ObjectKey());
                     return PlaceResponse.of(place, thumbnailUrl);
                 });
     }
@@ -234,7 +234,7 @@ public class TravelPlaceService {
     private List<PlaceCardResponse> toPlaceCardResponse(List<PlaceCardQueryDto> places) {
         return places.stream()
                 .map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.thumbnailS3ObjectKey());
                     return PlaceCardResponse.of(place, thumbnailUrl);
                 }).toList();
     }

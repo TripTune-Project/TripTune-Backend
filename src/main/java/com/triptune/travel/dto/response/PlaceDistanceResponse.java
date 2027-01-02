@@ -42,17 +42,17 @@ public class PlaceDistanceResponse {
 
     public static PlaceDistanceResponse of(PlaceDistanceQueryDto placeDistance, String thumbnailUrl){
         return PlaceDistanceResponse.builder()
-                .placeId(placeDistance.getPlaceId())
-                .country(placeDistance.getCountry())
-                .city(placeDistance.getCity())
-                .district(placeDistance.getDistrict())
-                .address(placeDistance.getAddress())
-                .detailAddress(placeDistance.getDetailAddress())
-                .latitude(placeDistance.getLatitude())
-                .longitude(placeDistance.getLongitude())
-                .placeName(placeDistance.getPlaceName())
+                .placeId(placeDistance.placeId())
+                .country(placeDistance.country())
+                .city(placeDistance.city())
+                .district(placeDistance.district())
+                .address(placeDistance.address())
+                .detailAddress(placeDistance.detailAddress())
+                .latitude(placeDistance.latitude())
+                .longitude(placeDistance.longitude())
+                .placeName(placeDistance.placeName())
                 .thumbnailUrl(thumbnailUrl)
-                .distance(placeDistance.getDistance())
+                .distance(placeDistance.distance())
                 .bookmarkStatus(false)
                 .build();
     }
