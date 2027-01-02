@@ -12,20 +12,15 @@ import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.enums.CityType;
 import com.triptune.travel.enums.ThemeType;
 import com.triptune.travel.repository.TravelPlaceRepository;
-import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
-import com.triptune.travel.repository.dto.PlaceQueryDto;
-import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
-import com.triptune.travel.repository.dto.ThemePlaceRow;
+import com.triptune.travel.repository.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,69 +37,58 @@ public class TravelPlaceService {
     public Page<PlaceDistanceResponse> getTravelPlacesWithLocation(int page, Long memberId, PlaceLocationRequest locationRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
         Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.findAllByLocation(pageable, locationRequest, RADIUS_SIZE);
-        return toPlaceDistanceResponse(placePage, memberId);
+        Page<PlaceDistanceResponse> responsePage = toPlaceDistanceResponse(placePage);
 
+        Set<Long> placeIds = extractPlaceIdsFromDistance(responsePage.getContent());
+        markBookmarkedPlaces(responsePage, placeIds, memberId);
+
+        return responsePage;
     }
 
 
     public Page<PlaceDistanceResponse> getTravelPlacesWithoutLocation(int page, Long memberId) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.findAllByJungGu(pageable);
-        return toPlaceDistanceResponse(placePage, memberId);
+        Page<PlaceBasicDistanceQueryDto> placePage = travelPlaceRepository.findAllByJungGu(pageable);
+
+        Set<Long> placeIds = extractPlaceIdsFromBasicDistance(placePage.getContent());
+
+        Map<Long, PlaceRegionQueryDto> placeRegionMap = findPlaceRegionMap(placeIds);
+        Page<PlaceDistanceResponse> responsePage = toPlaceDistanceResponse(placePage, placeRegionMap);
+
+        markBookmarkedPlaces(responsePage, placeIds, memberId);
+
+        return responsePage;
 
     }
 
     public Page<PlaceDistanceResponse> searchTravelPlacesWithLocation(int page, Long memberId, PlaceSearchRequest searchRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchByLocation(pageable, searchRequest);
-        return toPlaceDistanceResponse(placePage, memberId);
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchAllByLocation(pageable, searchRequest);
+        Page<PlaceDistanceResponse> responsePage = toPlaceDistanceResponse(placePage);
+
+        Set<Long> placeIds = extractPlaceIdsFromDistance(responsePage.getContent());
+        markBookmarkedPlaces(responsePage, placeIds, memberId);
+
+        return responsePage;
     }
 
 
     public Page<PlaceDistanceResponse> searchTravelPlacesWithoutLocation(int page, Long memberId, PlaceSearchRequest searchRequest) {
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchByJungGu(pageable, searchRequest.getKeyword());
-        return toPlaceDistanceResponse(placePage, memberId);
-    }
+        Page<PlaceDistanceQueryDto> placePage = travelPlaceRepository.searchAllByJungGu(pageable, searchRequest.getKeyword());
+        Page<PlaceDistanceResponse> responsePage = toPlaceDistanceResponse(placePage);
 
+        Set<Long> placeIds = extractPlaceIdsFromDistance(responsePage.getContent());
+        markBookmarkedPlaces(responsePage, placeIds, memberId);
 
-    private Page<PlaceDistanceResponse> toPlaceDistanceResponse(Page<PlaceDistanceQueryDto> placePage, Long memberId){
-        List<PlaceDistanceResponse> placeResponses = placePage.getContent().stream()
-                .map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
-                    return PlaceDistanceResponse.of(place, thumbnailUrl);
-                }).toList();
-
-        markBookmarkedTravelPlaces(placeResponses, memberId);
-        return PageUtils.createPage(placeResponses, placePage.getPageable(), placePage.getTotalElements());
-    }
-
-
-    private void markBookmarkedTravelPlaces(List<PlaceDistanceResponse> placeResponses, Long memberId){
-        if(memberId == null) {
-            return;
-        }
-
-        Set<Long> placeIds = placeResponses.stream()
-                        .map(PlaceDistanceResponse::getPlaceId)
-                        .collect(Collectors.toSet());
-
-        Set<Long> bookmarkedPlaceIds = bookmarkRepository.findBookmarkedPlaceIds(memberId, placeIds);
-
-        placeResponses.stream()
-                .filter(response -> bookmarkedPlaceIds.contains(response.getPlaceId()))
-                .forEach(PlaceDistanceResponse::updateBookmarkStatusTrue);
+        return responsePage;
     }
 
 
     public PlaceDetailResponse getTravelPlaceDetails(Long placeId, Long memberId) {
         TravelPlace travelPlace = getTravelPlaceDetailById(placeId);
 
-        boolean isBookmark = false;
-
-        if (memberId != null){
-            isBookmark = bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(memberId, placeId);
-        }
+        boolean isBookmark = isBookmarked(memberId, placeId);
 
         List<TravelImageResponse> travelImageResponses = travelPlace.getTravelImages().stream()
                 .map(image -> {
@@ -115,59 +99,146 @@ public class TravelPlaceService {
         return PlaceDetailResponse.of(travelPlace, travelImageResponses, isBookmark);
     }
 
-    private TravelPlace getTravelPlaceDetailById(Long placeId) {
-        return travelPlaceRepository.findDetailById(placeId)
-                .orElseThrow(() -> new DataNotFoundException(ErrorCode.DATA_NOT_FOUND));
-    }
 
     public Page<PlaceResponse> getTravelPlacesByJungGu(int page) {
         Pageable pageable = PageUtils.travelPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
-        return toPlaceResponse(placePage);
+        Page<PlaceBasicQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
+        Set<Long> placeIds = extractPlaceIdsFromBasic(placePage.getContent());
+
+        Map<Long, PlaceRegionQueryDto> placeRegionMap = findPlaceRegionMap(placeIds);
+
+        return placePage.map(place -> {
+            PlaceRegionQueryDto placeRegion = placeRegionMap.get(place.placeId());
+
+            String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(placeRegion.thumbnailS3ObjectKey());
+            return PlaceResponse.of(place, placeRegion, thumbnailUrl);
+        });
+
     }
+
 
     public Page<PlaceResponse> searchTravelPlaces(int page, String keyword) {
         Pageable pageable = PageUtils.travelPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.searchAll(pageable, keyword);
+        Page<PlaceQueryDto> placePage = travelPlaceRepository.searchAllWithoutDistance(pageable, keyword);
         return toPlaceResponse(placePage);
     }
 
-    private Page<PlaceResponse> toPlaceResponse(Page<PlaceQueryDto> placePage){
-        List<PlaceResponse> placeResponses = placePage.getContent().stream()
-                .map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
-                    return PlaceResponse.of(place, thumbnailUrl);
-                }).toList();
 
-        return PageUtils.createPage(placeResponses, placePage.getPageable(), placePage.getTotalElements());
+    public List<PlaceCardResponse> getPopularTravelPlacesByCity(CityType cityType) {
+        List<PlaceCardQueryDto> places = travelPlaceRepository.findPopularTravelPlaces(cityType);
+        return toPlaceCardResponse(places);
     }
 
-    public List<PlaceSimpleResponse> getPopularTravelPlacesByCity(CityType cityType) {
-        List<PlaceSimpleQueryDto> places = travelPlaceRepository.findPopular(cityType);
-        return toPlaceSimpleResponse(places);
-    }
 
-    public List<PlaceSimpleResponse> getRecommendTravelPlacesByTheme(ThemeType themeType) {
+    public List<PlaceCardResponse> getRecommendTravelPlacesByTheme(ThemeType themeType) {
         List<ThemePlaceRow> rows = themeType.getApiContentTypeCodes().stream()
-                        .flatMap(code -> travelPlaceRepository.findRecommendTravelPlacesByTheme(code).stream())
-                        .collect(Collectors.toCollection(ArrayList::new));
+                .flatMap(code -> travelPlaceRepository.findRecommendTravelPlacesByTheme(code).stream())
+                .collect(Collectors.toCollection(ArrayList::new));
         Collections.shuffle(rows);
 
         return rows.stream()
                 .limit(20)
                 .map(place -> {
                     String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
-                    return PlaceSimpleResponse.of(place, thumbnailUrl);
+                    return PlaceCardResponse.of(place, thumbnailUrl);
                 }).toList();
 
     }
 
-    private List<PlaceSimpleResponse> toPlaceSimpleResponse(List<PlaceSimpleQueryDto> places) {
+
+    private TravelPlace getTravelPlaceDetailById(Long placeId) {
+        return travelPlaceRepository.findDetailById(placeId)
+                .orElseThrow(() -> new DataNotFoundException(ErrorCode.DATA_NOT_FOUND));
+    }
+
+    private boolean isBookmarked(Long memberId, Long placeId) {
+        return memberId != null && bookmarkRepository.existsByMember_MemberIdAndTravelPlace_PlaceId(memberId, placeId);
+    }
+
+
+    private Set<Long> extractPlaceIdsFromDistance(List<PlaceDistanceResponse> placeResponses){
+        return placeResponses.stream()
+                .map(PlaceDistanceResponse::getPlaceId)
+                .collect(Collectors.toSet());
+    }
+
+    private Set<Long> extractPlaceIdsFromBasic(List<PlaceBasicQueryDto> placeQueryDtos) {
+        return placeQueryDtos.stream()
+                .map(PlaceBasicQueryDto::placeId)
+                .collect(Collectors.toSet());
+    }
+
+
+    private Set<Long> extractPlaceIdsFromBasicDistance(List<PlaceBasicDistanceQueryDto> placeQueryDtos) {
+        return placeQueryDtos.stream()
+                .map(PlaceBasicDistanceQueryDto::placeId)
+                .collect(Collectors.toSet());
+    }
+
+
+
+    private Page<PlaceDistanceResponse> toPlaceDistanceResponse(Page<PlaceDistanceQueryDto> placePage){
+        return placePage.map(place -> {
+            String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+            return PlaceDistanceResponse.of(place, thumbnailUrl);
+        });
+    }
+
+
+    private void markBookmarkedPlaces(Page<PlaceDistanceResponse> placeResponses, Set<Long> placeIds, Long memberId){
+        if(memberId == null) {
+            return;
+        }
+
+        Set<Long> bookmarkedPlaceIds = bookmarkRepository.findBookmarkedPlaceIds(memberId, placeIds);
+
+        placeResponses.stream()
+                .filter(response -> bookmarkedPlaceIds.contains(response.getPlaceId()))
+                .forEach(PlaceDistanceResponse::updateBookmarkStatusTrue);
+    }
+
+
+
+    private Map<Long, PlaceRegionQueryDto> findPlaceRegionMap(Set<Long> placeIds) {
+        if (placeIds.isEmpty()){
+            return Collections.emptyMap();
+        }
+
+        List<PlaceRegionQueryDto> placeDetails = travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds);
+
+        return placeDetails.stream()
+                .collect(Collectors.toMap(PlaceRegionQueryDto::placeId, Function.identity()));
+    }
+
+
+    private Page<PlaceResponse> toPlaceResponse(Page<PlaceQueryDto> placePage){
+        return placePage.map(place -> {
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+                    return PlaceResponse.of(place, thumbnailUrl);
+                });
+    }
+
+
+    private Page<PlaceDistanceResponse> toPlaceDistanceResponse(Page<PlaceBasicDistanceQueryDto> placePage,
+                                                                Map<Long, PlaceRegionQueryDto> placeRegionMap){
+
+        return placePage.map(place -> {
+            PlaceRegionQueryDto placeRegion = placeRegionMap.get(place.placeId());
+
+            String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(placeRegion.thumbnailS3ObjectKey());
+            return PlaceDistanceResponse.of(place, placeRegion, thumbnailUrl);
+        });
+    }
+
+
+    private List<PlaceCardResponse> toPlaceCardResponse(List<PlaceCardQueryDto> places) {
         return places.stream()
                 .map(place -> {
                     String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
-                    return PlaceSimpleResponse.of(place, thumbnailUrl);
+                    return PlaceCardResponse.of(place, thumbnailUrl);
                 }).toList();
     }
+
+
 
 }

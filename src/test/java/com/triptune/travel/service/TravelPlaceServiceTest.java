@@ -20,10 +20,7 @@ import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
 import com.triptune.travel.enums.CityType;
 import com.triptune.travel.repository.TravelPlaceRepository;
-import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
-import com.triptune.travel.repository.dto.PlaceQueryDto;
-import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
-import com.triptune.travel.repository.dto.ThemePlaceRow;
+import com.triptune.travel.repository.dto.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class TravelPlaceServiceTest {
@@ -268,21 +265,28 @@ public class TravelPlaceServiceTest {
                 0.1
         );
 
-        Pageable pageable = PageUtils.defaultPageable(1);
-        List<PlaceDistanceQueryDto> places = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+        List<PlaceBasicDistanceQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceBasicDistanceQueryDto(placeWithThumb),
+                TravelPlaceFixture.createPlaceBasicDistanceQueryDto(placeWithoutThumb)
         );
-        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+        Page<PlaceBasicDistanceQueryDto> placePages = PageUtils.createPage(places, PageUtils.defaultPageable(1), places.size());
 
-        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId(), placeWithoutThumb.getPlaceId()));
+        List<PlaceRegionQueryDto> regions = List.of(
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithoutThumb, null)
+        );
 
-        when(travelPlaceRepository.findAllByJungGu(pageable))
-                .thenReturn(mockResponse);
+        Set<Long> bookmarkedPlaceIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
+
+        when(travelPlaceRepository.findAllByJungGu(any(Pageable.class)))
+                .thenReturn(placePages);
+        when(travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds))
+                .thenReturn(regions);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
         when(bookmarkRepository.findBookmarkedPlaceIds(eq(1L), any()))
-                .thenReturn(placeIds);
+                .thenReturn(bookmarkedPlaceIds);
 
 
         // when
@@ -309,7 +313,7 @@ public class TravelPlaceServiceTest {
     void getTravelPlacesWithoutLocation_member_emptyResult(){
         // given
         Pageable pageable = PageUtils.defaultPageable(1);
-        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
+        Page<PlaceBasicDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
         when(travelPlaceRepository.findAllByJungGu(pageable))
                 .thenReturn(mockResponse);
@@ -325,7 +329,8 @@ public class TravelPlaceServiceTest {
     @DisplayName("비회원의 위치 없이 여행지 목록 조회")
     void getTravelPlacesWithoutLocation_nonMember(){
         // given
-        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                1L,
                 country,
                 seoul,
                 gangnam,
@@ -337,7 +342,8 @@ public class TravelPlaceServiceTest {
         TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
         String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
 
-        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                2L,
                 country,
                 seoul,
                 gangnam,
@@ -346,15 +352,22 @@ public class TravelPlaceServiceTest {
                 0.1
         );
 
-        Pageable pageable = PageUtils.defaultPageable(1);
-        List<PlaceDistanceQueryDto> places = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+        List<PlaceBasicDistanceQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceBasicDistanceQueryDto(placeWithThumb),
+                TravelPlaceFixture.createPlaceBasicDistanceQueryDto(placeWithoutThumb)
         );
-        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
+        Page<PlaceBasicDistanceQueryDto> placePage = PageUtils.createPage(places, PageUtils.defaultPageable(1), places.size());
 
-        when(travelPlaceRepository.findAllByJungGu(pageable))
-                .thenReturn(mockResponse);
+        Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId(), placeWithoutThumb.getPlaceId()));
+        List<PlaceRegionQueryDto> regions = List.of(
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithoutThumb, null)
+        );
+
+        when(travelPlaceRepository.findAllByJungGu(any(Pageable.class)))
+                .thenReturn(placePage);
+        when(travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds))
+                .thenReturn(regions);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
 
@@ -383,7 +396,7 @@ public class TravelPlaceServiceTest {
     void getTravelPlacesWithoutLocation_nonMember_emptyResult(){
         // given
         Pageable pageable = PageUtils.defaultPageable(1);
-        Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
+        Page<PlaceBasicDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
         when(travelPlaceRepository.findAllByJungGu(pageable))
                 .thenReturn(mockResponse);
@@ -392,6 +405,7 @@ public class TravelPlaceServiceTest {
         Page<PlaceDistanceResponse> response = travelPlaceService.getTravelPlacesWithoutLocation(1, null);
 
         // then
+        verify(travelPlaceRepository, never()).findAllByIdsWithLocationAndThumbnail(any());
         assertThat(response.getTotalElements()).isEqualTo(0);
     }
 
@@ -434,7 +448,7 @@ public class TravelPlaceServiceTest {
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
         Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
-        when(travelPlaceRepository.searchByLocation(pageable, request))
+        when(travelPlaceRepository.searchAllByLocation(pageable, request))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -471,7 +485,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchByLocation(pageable, request))
+        when(travelPlaceRepository.searchAllByLocation(pageable, request))
                 .thenReturn(mockResponse);
 
         // when
@@ -516,7 +530,7 @@ public class TravelPlaceServiceTest {
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchByLocation(pageable, request))
+        when(travelPlaceRepository.searchAllByLocation(pageable, request))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -551,7 +565,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchByLocation(pageable, request))
+        when(travelPlaceRepository.searchAllByLocation(pageable, request))
                 .thenReturn(mockResponse);
 
         // when
@@ -594,13 +608,13 @@ public class TravelPlaceServiceTest {
 
         Pageable pageable = PageUtils.defaultPageable(1);
         List<PlaceDistanceQueryDto> places = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+                TravelPlaceFixture.createPlaceDistanceQueryDtoByJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoByJunggu(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(places, pageable, places.size());
         Set<Long> placeIds = new HashSet<>(List.of(placeWithThumb.getPlaceId()));
 
-        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchAllByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -635,7 +649,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchAllByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
 
 
@@ -676,12 +690,12 @@ public class TravelPlaceServiceTest {
 
         Pageable pageable = PageUtils.defaultPageable(1);
         List<PlaceDistanceQueryDto> locations = List.of(
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceDistanceQueryDtoJunggu(placeWithoutThumb, null)
+                TravelPlaceFixture.createPlaceDistanceQueryDtoByJunggu(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceDistanceQueryDtoByJunggu(placeWithoutThumb, null)
         );
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(locations, pageable, locations.size());
 
-        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchAllByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -718,7 +732,7 @@ public class TravelPlaceServiceTest {
         Pageable pageable = PageUtils.defaultPageable(1);
         Page<PlaceDistanceQueryDto> mockResponse = PageUtils.createPage(Collections.emptyList(), pageable, 0);
 
-        when(travelPlaceRepository.searchByJungGu(pageable, request.getKeyword()))
+        when(travelPlaceRepository.searchAllByJungGu(pageable, request.getKeyword()))
                 .thenReturn(mockResponse);
 
         // when
@@ -875,7 +889,8 @@ public class TravelPlaceServiceTest {
     @DisplayName("중구 기준 여행지 조회")
     void getTravelPlacesByJungGu(){
         // given
-        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+        TravelPlace placeWithThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                1L,
                 country,
                 seoul,
                 gangnam,
@@ -887,7 +902,8 @@ public class TravelPlaceServiceTest {
         TravelImageFixture.createTravelImage(placeWithThumb, "test2", false);
         String placeThumbUrl = S3Fixture.createS3ObjectUrl(placeThumb.getS3ObjectKey());
 
-        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithJungGuDistance(
+        TravelPlace placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithIdAndJungGuDistance(
+                2L,
                 country,
                 seoul,
                 gangnam,
@@ -896,14 +912,22 @@ public class TravelPlaceServiceTest {
                 0.1
         );
 
-        Pageable pageable = PageUtils.travelPageable(1);
-        List<PlaceQueryDto> mockResponse = List.of(
-                TravelPlaceFixture.createPlaceQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceQueryDto(placeWithoutThumb, null)
+        List<PlaceBasicQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceBasicQueryDto(placeWithThumb),
+                TravelPlaceFixture.createPlaceBasicQueryDto(placeWithoutThumb)
+        );
+        Page<PlaceBasicQueryDto> mockResponse = PageUtils.createPage(places, PageUtils.travelPageable(1), places.size());
+
+        Set<Long> placeIds = Set.of(placeWithThumb.getPlaceId(), placeWithoutThumb.getPlaceId());
+        List<PlaceRegionQueryDto> regions = List.of(
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithThumb, placeThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithoutThumb, null)
         );
 
         when(travelPlaceRepository.findAllByJungGuWithoutDistance(any()))
-                .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
+                .thenReturn(mockResponse);
+        when(travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds))
+                .thenReturn(regions);
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
 
@@ -937,6 +961,7 @@ public class TravelPlaceServiceTest {
         Page<PlaceResponse> response = travelPlaceService.getTravelPlacesByJungGu(1);
 
         // then
+        verify(travelPlaceRepository, never()).findAllByIdsWithLocationAndThumbnail(any());
         assertThat(response.getTotalElements()).isEqualTo(0);
         assertThat(response.getContent()).isEmpty();
     }
@@ -973,7 +998,7 @@ public class TravelPlaceServiceTest {
                 TravelPlaceFixture.createPlaceQueryDto(placeWithoutThumb, null)
         );
 
-        when(travelPlaceRepository.searchAll(pageable, keyword))
+        when(travelPlaceRepository.searchAllWithoutDistance(pageable, keyword))
                 .thenReturn(PageUtils.createPage(mockResponse, pageable, mockResponse.size()));
         when(s3ObjectManager.generateS3ObjectUrl(placeThumb.getS3ObjectKey()))
                 .thenReturn(placeThumbUrl);
@@ -1000,7 +1025,7 @@ public class TravelPlaceServiceTest {
         String keyword = "ㅁㄴㅇㄹ";
         Pageable pageable = PageUtils.travelPageable(1);
 
-        when(travelPlaceRepository.searchAll(pageable, keyword))
+        when(travelPlaceRepository.searchAllWithoutDistance(pageable, keyword))
                 .thenReturn(PageUtils.createPage(Collections.emptyList(), pageable, 0));
 
         // when
@@ -1057,14 +1082,14 @@ public class TravelPlaceServiceTest {
                 "보성 여행지"
         );
 
-        List<PlaceSimpleQueryDto> mockResult = List.of(
-                TravelPlaceFixture.createPlaceSimpleQueryDto(jeollaPlace, null),
-                TravelPlaceFixture.createPlaceSimpleQueryDto(busanPlace, busanThumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceSimpleQueryDto(gangnamPlace1, gangnam1Thumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceSimpleQueryDto(gangnamPlace2, null)
+        List<PlaceCardQueryDto> mockResult = List.of(
+                TravelPlaceFixture.createPlaceCardQueryDto(jeollaPlace, null),
+                TravelPlaceFixture.createPlaceCardQueryDto(busanPlace, busanThumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceCardQueryDto(gangnamPlace1, gangnam1Thumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceCardQueryDto(gangnamPlace2, null)
         );
 
-        when(travelPlaceRepository.findPopular(CityType.ALL))
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.ALL))
                 .thenReturn(mockResult);
         when(s3ObjectManager.generateS3ObjectUrl(busanThumb.getS3ObjectKey()))
                 .thenReturn(busanThumbUrl);
@@ -1074,14 +1099,14 @@ public class TravelPlaceServiceTest {
                 .thenReturn(null);
 
         // when
-        List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.ALL);
+        List<PlaceCardResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.ALL);
 
         // then
         assertThat(response)
                 .hasSize(4)
                 .extracting(
-                        PlaceSimpleResponse::getPlaceName,
-                        PlaceSimpleResponse::getThumbnailUrl
+                        PlaceCardResponse::getPlaceName,
+                        PlaceCardResponse::getThumbnailUrl
                 )
                 .containsExactly(
                         tuple(jeollaPlace.getPlaceName(), null),
@@ -1117,12 +1142,12 @@ public class TravelPlaceServiceTest {
                 "보성 여행지"
         );
 
-        List<PlaceSimpleQueryDto> mockResult = List.of(
-                TravelPlaceFixture.createPlaceSimpleQueryDto(jeollaPlace2, null),
-                TravelPlaceFixture.createPlaceSimpleQueryDto(jeollaPlace1, jeolla1Thumb.getS3ObjectKey())
+        List<PlaceCardQueryDto> mockResult = List.of(
+                TravelPlaceFixture.createPlaceCardQueryDto(jeollaPlace2, null),
+                TravelPlaceFixture.createPlaceCardQueryDto(jeollaPlace1, jeolla1Thumb.getS3ObjectKey())
         );
 
-        when(travelPlaceRepository.findPopular(CityType.JEOLLA))
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
                 .thenReturn(mockResult);
         when(s3ObjectManager.generateS3ObjectUrl(jeolla1Thumb.getS3ObjectKey()))
                 .thenReturn(jeolla1ThumbUrl);
@@ -1130,14 +1155,14 @@ public class TravelPlaceServiceTest {
                 .thenReturn(null);
 
         // when
-        List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
+        List<PlaceCardResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
 
         // then
         assertThat(response)
                 .hasSize(2)
                 .extracting(
-                        PlaceSimpleResponse::getPlaceName,
-                        PlaceSimpleResponse::getThumbnailUrl
+                        PlaceCardResponse::getPlaceName,
+                        PlaceCardResponse::getThumbnailUrl
                 )
                 .containsExactly(
                         tuple(jeollaPlace2.getPlaceName(), null),
@@ -1150,11 +1175,11 @@ public class TravelPlaceServiceTest {
     @DisplayName("인기 여행지 조회 시 데이터 없는 경우")
     void findPopularTravelPlacesByCity_empty(){
         // given
-        when(travelPlaceRepository.findPopular(CityType.JEOLLA))
+        when(travelPlaceRepository.findPopularTravelPlaces(CityType.JEOLLA))
                 .thenReturn(Collections.emptyList());
 
         // when
-        List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
+        List<PlaceCardResponse> response = travelPlaceService.getPopularTravelPlacesByCity(CityType.JEOLLA);
 
         // then
         assertThat(response.size()).isEqualTo(0);
@@ -1218,13 +1243,13 @@ public class TravelPlaceServiceTest {
                 .thenReturn(sportsThumbUrl);
 
         // when
-        List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ALL);
+        List<PlaceCardResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ALL);
 
         // then
         assertThat(response)
                 .extracting(
-                        PlaceSimpleResponse::getPlaceName,
-                        PlaceSimpleResponse::getThumbnailUrl
+                        PlaceCardResponse::getPlaceName,
+                        PlaceCardResponse::getThumbnailUrl
                 )
                 .containsExactlyInAnyOrder(
                         tuple(attractionPlace1.getPlaceName(), attraction1ThumbUrl),
@@ -1273,13 +1298,13 @@ public class TravelPlaceServiceTest {
                 .thenReturn(attraction2ThumbUrl);
 
         // when
-        List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ATTRACTIONS);
+        List<PlaceCardResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(ATTRACTIONS);
 
         // then
         assertThat(response).hasSize(2)
                 .extracting(
-                        PlaceSimpleResponse::getPlaceName,
-                        PlaceSimpleResponse::getThumbnailUrl
+                        PlaceCardResponse::getPlaceName,
+                        PlaceCardResponse::getThumbnailUrl
                 )
                 .containsExactlyInAnyOrder(
                         tuple(attractionPlace1.getPlaceName(), attraction1ThumbUrl),
@@ -1292,7 +1317,7 @@ public class TravelPlaceServiceTest {
     @DisplayName("추천 테마 여행지 조회 시 데이터 없는 경우")
     void findRecommendTravelPlacesByTheme_empty(){
         // given, when
-        List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(FOOD);
+        List<PlaceCardResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(FOOD);
 
         // then
         assertThat(response.size()).isEqualTo(0);

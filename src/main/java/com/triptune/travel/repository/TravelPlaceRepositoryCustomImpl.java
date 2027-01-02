@@ -9,10 +9,7 @@ import com.triptune.global.util.PageUtils;
 import com.triptune.travel.dto.request.PlaceLocationRequest;
 import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.enums.CityType;
-import com.triptune.travel.enums.ThemeType;
-import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
-import com.triptune.travel.repository.dto.PlaceQueryDto;
-import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
+import com.triptune.travel.repository.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +17,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static com.querydsl.core.types.dsl.Expressions.constant;
 import static com.querydsl.core.types.dsl.MathExpressions.*;
@@ -61,13 +59,17 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
     @Override
-    public Page<PlaceDistanceQueryDto> findAllByJungGu(Pageable pageable) {
-        List<PlaceDistanceQueryDto> content = jpaQueryFactory
-                .select(selectPlaceDistance(travelPlace.distanceFromJunggu))
+    public Page<PlaceBasicDistanceQueryDto> findAllByJungGu(Pageable pageable) {
+        List<PlaceBasicDistanceQueryDto> content = jpaQueryFactory
+                .select(Projections.constructor(PlaceBasicDistanceQueryDto.class,
+                        travelPlace.placeId,
+                        travelPlace.address,
+                        travelPlace.detailAddress,
+                        travelPlace.latitude,
+                        travelPlace.longitude,
+                        travelPlace.placeName,
+                        travelPlace.distanceFromJunggu))
                 .from(travelPlace)
-                .join(travelPlace.country, country)
-                .join(travelPlace.city, city)
-                .join(travelPlace.district, district)
                 .orderBy(
                         travelPlace.distanceFromJunggu.asc(),
                         travelPlace.placeId.asc())
@@ -75,13 +77,13 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        long totalElements = countTotalElements(null);
+        long totalElements = countTotalElements();
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> searchByLocation(Pageable pageable, PlaceSearchRequest searchRequest) {
+    public Page<PlaceDistanceQueryDto> searchAllByLocation(Pageable pageable, PlaceSearchRequest searchRequest) {
         String keyword = searchRequest.getKeyword();
         BooleanExpression keywordCondition = keywordContains(keyword);
 
@@ -105,7 +107,7 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceDistanceQueryDto> searchByJungGu(Pageable pageable, String keyword) {
+    public Page<PlaceDistanceQueryDto> searchAllByJungGu(Pageable pageable, String keyword) {
         BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceDistanceQueryDto> content = jpaQueryFactory
@@ -126,11 +128,21 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
 
 
     @Override
-    public Page<PlaceQueryDto> searchAll(Pageable pageable, String keyword) {
+    public Page<PlaceQueryDto> searchAllWithoutDistance(Pageable pageable, String keyword) {
         BooleanExpression keywordCondition = keywordContains(keyword);
 
         List<PlaceQueryDto> content = jpaQueryFactory
-                .select(selectPlace())
+                .select(Projections.constructor(PlaceQueryDto.class,
+                        travelPlace.placeId,
+                        country.countryName,
+                        city.cityName,
+                        district.districtName,
+                        travelPlace.address,
+                        travelPlace.detailAddress,
+                        travelPlace.latitude,
+                        travelPlace.longitude,
+                        travelPlace.placeName,
+                        findThumbnailS3ObjectKey()))
                 .from(travelPlace)
                 .join(travelPlace.country, country)
                 .join(travelPlace.city, city)
@@ -146,34 +158,68 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
-
     @Override
-    public Page<PlaceQueryDto> findAllByJungGuWithoutDistance(Pageable pageable) {
-        List<PlaceQueryDto> content = jpaQueryFactory
-                .select(selectPlace())
+    public Page<PlaceBasicQueryDto> findAllByJungGuWithoutDistance(Pageable pageable) {
+        List<PlaceBasicQueryDto> content = jpaQueryFactory
+                .select(Projections.constructor(PlaceBasicQueryDto.class,
+                        travelPlace.placeId,
+                        travelPlace.address,
+                        travelPlace.detailAddress,
+                        travelPlace.latitude,
+                        travelPlace.longitude,
+                        travelPlace.placeName))
                 .from(travelPlace)
-                .join(travelPlace.country, country)
-                .join(travelPlace.city, city)
-                .join(travelPlace.district, district)
                 .orderBy(
                         travelPlace.distanceFromJunggu.asc(),
-                        travelPlace.placeId.desc()
+                        travelPlace.placeId.asc()
                 )
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        long totalElements = countTotalElements(null);
+        long totalElements = countTotalElements();
 
         return PageUtils.createPage(content, pageable, totalElements);
     }
 
 
+    private Long countTotalElements() {
+        return jpaQueryFactory
+                .select(travelPlace.count())
+                .from(travelPlace)
+                .fetchOne();
+    }
 
     @Override
-    public List<PlaceSimpleQueryDto> findPopular(CityType cityType) {
+    public List<PlaceRegionQueryDto> findAllByIdsWithLocationAndThumbnail(Set<Long> placeIds) {
         return jpaQueryFactory
-                .select(selectPlaceSimple())
+                .select(Projections.constructor(PlaceRegionQueryDto.class,
+                        travelPlace.placeId,
+                        country.countryName,
+                        city.cityName,
+                        district.districtName,
+                        travelImage.s3ObjectKey))
+                .from(travelPlace)
+                .join(travelPlace.country, country)
+                .join(travelPlace.city, city)
+                .join(travelPlace.district, district)
+                .leftJoin(travelPlace.travelImages, travelImage)
+                .on(travelImage.isThumbnail.isTrue())
+                .where(travelPlace.placeId.in(placeIds))
+                .fetch();
+    }
+
+
+
+    @Override
+    public List<PlaceCardQueryDto> findPopularTravelPlaces(CityType cityType) {
+        return jpaQueryFactory
+                .select(Projections.constructor(PlaceCardQueryDto.class,
+                        travelPlace.placeId,
+                        travelPlace.address,
+                        travelPlace.detailAddress,
+                        travelPlace.placeName,
+                        travelImage.s3ObjectKey))
                 .from(travelPlace)
                 .join(travelPlace.travelImages, travelImage)
                 .on(travelImage.isThumbnail.isTrue())
@@ -281,28 +327,6 @@ public class TravelPlaceRepositoryCustomImpl implements TravelPlaceRepositoryCus
     }
 
 
-    private ConstructorExpression<PlaceSimpleQueryDto> selectPlaceSimple(){
-        return Projections.constructor(PlaceSimpleQueryDto.class,
-                travelPlace.placeId,
-                travelPlace.address,
-                travelPlace.detailAddress,
-                travelPlace.placeName,
-                travelImage.s3ObjectKey);
-    }
-
-    private ConstructorExpression<PlaceQueryDto> selectPlace(){
-        return Projections.constructor(PlaceQueryDto.class,
-                travelPlace.placeId,
-                country.countryName,
-                city.cityName,
-                district.districtName,
-                travelPlace.address,
-                travelPlace.detailAddress,
-                travelPlace.latitude,
-                travelPlace.longitude,
-                travelPlace.placeName,
-                findThumbnailS3ObjectKey());
-    }
 
 
 

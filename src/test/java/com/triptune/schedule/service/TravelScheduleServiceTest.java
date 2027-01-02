@@ -1,31 +1,41 @@
 package com.triptune.schedule.service;
 
+import com.triptune.attendee.entity.TravelAttendee;
+import com.triptune.attendee.fixture.TravelAttendeeFixture;
+import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.attendee.repository.dto.AuthorQueryDto;
 import com.triptune.chat.event.ChatDeleteEvent;
-import com.triptune.common.entity.*;
+import com.triptune.common.entity.City;
+import com.triptune.common.entity.ContentType;
+import com.triptune.common.entity.Country;
+import com.triptune.common.entity.District;
 import com.triptune.common.fixture.*;
-import com.triptune.global.websocket.event.ScheduleEvent;
-import com.triptune.route.repository.dto.ThumbnailQueryDto;
-import com.triptune.schedule.exception.ConflictScheduleVersionException;
+import com.triptune.global.exception.DataNotFoundException;
+import com.triptune.global.message.ErrorCode;
+import com.triptune.global.response.page.SchedulePageResponse;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.util.PageUtils;
+import com.triptune.global.websocket.event.ScheduleEvent;
 import com.triptune.member.entity.Member;
 import com.triptune.member.fixture.MemberFixture;
-import com.triptune.profile.entity.ProfileImage;
 import com.triptune.member.repository.MemberRepository;
+import com.triptune.profile.entity.ProfileImage;
 import com.triptune.profile.fixture.ProfileImageFixture;
-import com.triptune.attendee.fixture.TravelAttendeeFixture;
 import com.triptune.route.fixture.TravelRouteFixture;
-import com.triptune.schedule.dto.response.*;
-import com.triptune.schedule.fixture.TravelScheduleFixture;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
+import com.triptune.route.repository.TravelRouteRepository;
+import com.triptune.route.repository.dto.ThumbnailQueryDto;
 import com.triptune.schedule.dto.request.ScheduleCreateRequest;
 import com.triptune.schedule.dto.request.ScheduleUpdateRequest;
-import com.triptune.attendee.entity.TravelAttendee;
+import com.triptune.schedule.dto.response.ScheduleDetailResponse;
+import com.triptune.schedule.dto.response.ScheduleInfoResponse;
+import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
+import com.triptune.schedule.dto.response.ScheduleUpdateResponse;
 import com.triptune.schedule.entity.TravelSchedule;
+import com.triptune.schedule.exception.ConflictScheduleVersionException;
 import com.triptune.schedule.exception.ForbiddenScheduleException;
-import com.triptune.attendee.repository.TravelAttendeeRepository;
-import com.triptune.route.repository.TravelRouteRepository;
+import com.triptune.schedule.fixture.TravelScheduleFixture;
 import com.triptune.schedule.repository.TravelScheduleRepository;
+import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.travel.dto.response.PlaceResponse;
 import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
@@ -33,11 +43,9 @@ import com.triptune.travel.enums.ThemeType;
 import com.triptune.travel.fixture.TravelImageFixture;
 import com.triptune.travel.fixture.TravelPlaceFixture;
 import com.triptune.travel.repository.TravelPlaceRepository;
-import com.triptune.global.message.ErrorCode;
-import com.triptune.global.exception.DataNotFoundException;
-import com.triptune.global.response.page.SchedulePageResponse;
-import com.triptune.global.util.PageUtils;
+import com.triptune.travel.repository.dto.PlaceBasicQueryDto;
 import com.triptune.travel.repository.dto.PlaceQueryDto;
+import com.triptune.travel.repository.dto.PlaceRegionQueryDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,9 +64,9 @@ import static com.triptune.attendee.enums.AttendeePermission.*;
 import static com.triptune.attendee.enums.AttendeeRole.AUTHOR;
 import static com.triptune.attendee.enums.AttendeeRole.GUEST;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -105,7 +113,8 @@ public class TravelScheduleServiceTest {
         member2 = MemberFixture.createNativeTypeMemberWithId(2L, "member2@email.com", member2ProfileImage);
         member2ProfileUrl = "http://www.test.com/" + member2ProfileImage.getS3ObjectKey();
 
-        place1WithThumb = TravelPlaceFixture.createTravelPlace(
+        place1WithThumb = TravelPlaceFixture.createTravelPlaceWithId(
+                1L,
                 country,
                 city,
                 district,
@@ -116,7 +125,8 @@ public class TravelScheduleServiceTest {
         TravelImageFixture.createTravelImage(place1WithThumb, "test2", false);
         place1ThumbUrl = S3Fixture.createS3ObjectUrl(place1Thumb.getS3ObjectKey());
 
-        place2WithThumb = TravelPlaceFixture.createTravelPlace(
+        place2WithThumb = TravelPlaceFixture.createTravelPlaceWithId(
+                2L,
                 country,
                 city,
                 district,
@@ -126,7 +136,8 @@ public class TravelScheduleServiceTest {
         TravelImageFixture.createTravelImage(place2WithThumb, "test1", true);
         TravelImageFixture.createTravelImage(place2WithThumb, "test2", false);
 
-        placeWithoutThumb = TravelPlaceFixture.createTravelPlace(
+        placeWithoutThumb = TravelPlaceFixture.createTravelPlaceWithId(
+                3L,
                 country,
                 city,
                 district,
@@ -832,16 +843,24 @@ public class TravelScheduleServiceTest {
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
 
-        List<PlaceQueryDto> places = List.of(
-                TravelPlaceFixture.createPlaceQueryDto(place1WithThumb, place1Thumb.getS3ObjectKey()),
-                TravelPlaceFixture.createPlaceQueryDto(placeWithoutThumb, null)
+        List<PlaceBasicQueryDto> places = List.of(
+                TravelPlaceFixture.createPlaceBasicQueryDto(place1WithThumb),
+                TravelPlaceFixture.createPlaceBasicQueryDto(placeWithoutThumb)
         );
-        Page<PlaceQueryDto> placePages = PageUtils.createPage(places, PageUtils.defaultPageable(1), places.size());
+        Page<PlaceBasicQueryDto> placePages = PageUtils.createPage(places, PageUtils.defaultPageable(1), places.size());
+
+        Set<Long> placeIds = Set.of(place1WithThumb.getPlaceId(), placeWithoutThumb.getPlaceId());
+        List<PlaceRegionQueryDto> regions = List.of(
+                TravelPlaceFixture.createPlaceRegionQueryDto(place1WithThumb, place1Thumb.getS3ObjectKey()),
+                TravelPlaceFixture.createPlaceRegionQueryDto(placeWithoutThumb, null)
+        );
 
         when(travelScheduleRepository.findById(schedule.getScheduleId()))
                 .thenReturn(Optional.of(schedule));
         when(travelPlaceRepository.findAllByJungGuWithoutDistance(any(Pageable.class)))
                 .thenReturn(placePages);
+        when(travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds))
+                .thenReturn(regions);
         when(s3ObjectManager.generateS3ObjectUrl(place1Thumb.getS3ObjectKey()))
                 .thenReturn(place1ThumbUrl);
 
@@ -871,7 +890,7 @@ public class TravelScheduleServiceTest {
         // given
         TravelSchedule schedule = TravelScheduleFixture.createScheduleWithId(1L, "당일 여행");
 
-        Page<PlaceQueryDto> placePages = PageUtils.createPage(
+        Page<PlaceBasicQueryDto> placePages = PageUtils.createPage(
                 Collections.emptyList(),
                 PageUtils.defaultPageable(1),
                 0
@@ -886,6 +905,7 @@ public class TravelScheduleServiceTest {
         ScheduleDetailResponse response = travelScheduleService.getScheduleDetail(schedule.getScheduleId(), 1);
 
         // then
+        verify(travelPlaceRepository, never()).findAllByIdsWithLocationAndThumbnail(any());
         assertThat(response.getScheduleName()).isEqualTo(schedule.getScheduleName());
         assertThat(response.getScheduleVersion()).isEqualTo(schedule.getScheduleVersion());
         assertThat(response.getCreatedAt()).isEqualTo(schedule.getCreatedAt());

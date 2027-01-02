@@ -1,6 +1,8 @@
 package com.triptune.travel.dto.response;
 
+import com.triptune.travel.repository.dto.PlaceBasicDistanceQueryDto;
 import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
+import com.triptune.travel.repository.dto.PlaceRegionQueryDto;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -51,6 +53,24 @@ public class PlaceDistanceResponse {
                 .placeName(placeDistance.getPlaceName())
                 .thumbnailUrl(thumbnailUrl)
                 .distance(placeDistance.getDistance())
+                .bookmarkStatus(false)
+                .build();
+    }
+
+
+    public static PlaceDistanceResponse of(PlaceBasicDistanceQueryDto placeDistance, PlaceRegionQueryDto placeRegion, String thumbnailUrl){
+        return PlaceDistanceResponse.builder()
+                .placeId(placeDistance.placeId())
+                .country(placeRegion.country())
+                .city(placeRegion.city())
+                .district(placeRegion.district())
+                .address(placeDistance.address())
+                .detailAddress(placeDistance.detailAddress())
+                .latitude(placeDistance.latitude())
+                .longitude(placeDistance.longitude())
+                .placeName(placeDistance.placeName())
+                .thumbnailUrl(thumbnailUrl)
+                .distance(placeDistance.distance())
                 .bookmarkStatus(false)
                 .build();
     }

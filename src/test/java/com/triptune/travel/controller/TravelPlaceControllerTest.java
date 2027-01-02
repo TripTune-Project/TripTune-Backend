@@ -23,7 +23,7 @@ import com.triptune.travel.dto.request.PlaceLocationRequest;
 import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.dto.response.PlaceDetailResponse;
 import com.triptune.travel.dto.response.PlaceDistanceResponse;
-import com.triptune.travel.dto.response.PlaceSimpleResponse;
+import com.triptune.travel.dto.response.PlaceCardResponse;
 import com.triptune.travel.dto.response.TravelImageResponse;
 import com.triptune.travel.entity.TravelImage;
 import com.triptune.travel.entity.TravelPlace;
@@ -48,7 +48,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.Collections;
 import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
@@ -783,7 +782,7 @@ public class TravelPlaceControllerTest {
                 300
         );
 
-        List<PlaceSimpleResponse> response = List.of(
+        List<PlaceCardResponse> response = List.of(
                 TravelPlaceFixture.createPlaceSimpleResponse(jeollaPlace, null),
                 TravelPlaceFixture.createPlaceSimpleResponse(busanPlace, busanThumbUrl),
                 TravelPlaceFixture.createPlaceSimpleResponse(gangnamPlace, gangnamThumbUrl),
@@ -892,7 +891,7 @@ public class TravelPlaceControllerTest {
                 3
         );
 
-        List<PlaceSimpleResponse> response = List.of(
+        List<PlaceCardResponse> response = List.of(
                 TravelPlaceFixture.createPlaceSimpleResponse(attractionPlace3, null),
                 TravelPlaceFixture.createPlaceSimpleResponse(attractionPlace2, null),
                 TravelPlaceFixture.createPlaceSimpleResponse(attractionPlace1, attraction1ThumbUrl),
