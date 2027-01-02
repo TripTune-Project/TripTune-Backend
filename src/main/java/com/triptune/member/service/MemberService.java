@@ -1,6 +1,7 @@
 package com.triptune.member.service;
 
 import com.triptune.attendee.enums.AttendeeRole;
+import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.bookmark.enums.BookmarkSortType;
 import com.triptune.bookmark.repository.BookmarkRepository;
 import com.triptune.bookmark.repository.dto.PlaceBookmarkQueryDto;
@@ -10,35 +11,29 @@ import com.triptune.email.exception.EmailVerifyException;
 import com.triptune.email.service.EmailService;
 import com.triptune.global.exception.DataExistException;
 import com.triptune.global.exception.DataNotFoundException;
+import com.triptune.global.message.ErrorCode;
 import com.triptune.global.redis.RedisService;
 import com.triptune.global.redis.enums.RedisKeyType;
-import com.triptune.global.message.ErrorCode;
 import com.triptune.global.s3.S3ObjectManager;
+import com.triptune.global.security.jwt.JwtUtils;
 import com.triptune.global.security.jwt.TokenType;
 import com.triptune.global.security.jwt.exception.CustomJwtUnAuthorizedException;
-import com.triptune.global.security.jwt.JwtUtils;
 import com.triptune.global.util.PageUtils;
-import com.triptune.member.entity.SocialMember;
-import com.triptune.member.exception.InvalidPasswordResetTokenException;
-import com.triptune.member.service.dto.LoginResult;
 import com.triptune.member.dto.request.*;
 import com.triptune.member.dto.response.MemberInfoResponse;
 import com.triptune.member.dto.response.RefreshTokenResponse;
 import com.triptune.member.entity.Member;
 import com.triptune.member.exception.FailLoginException;
 import com.triptune.member.exception.IncorrectPasswordException;
+import com.triptune.member.exception.InvalidPasswordResetTokenException;
 import com.triptune.member.exception.UnsupportedSocialMemberException;
 import com.triptune.member.repository.MemberRepository;
+import com.triptune.member.service.dto.LoginResult;
 import com.triptune.profile.entity.ProfileImage;
 import com.triptune.profile.service.ProfileImageService;
-import com.triptune.attendee.entity.TravelAttendee;
-import com.triptune.chat.repository.ChatMessageRepository;
-import com.triptune.attendee.repository.TravelAttendeeRepository;
 import com.triptune.route.repository.TravelRouteRepository;
-import com.triptune.schedule.entity.TravelSchedule;
 import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.travel.dto.response.PlaceBookmarkResponse;
-import jakarta.annotation.Nonnull;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -113,16 +108,9 @@ public class MemberService {
     }
 
 
-    public void logout(LogoutRequest logoutRequest, String accessToken) {
-        Member member = getMemberByNickname(logoutRequest.getNickname());
-        redisMemberLogout(member.getMemberId(), accessToken, member);
+    public void logout(Long memberId, String accessToken) {
+        redisMemberLogout(memberId, accessToken);
     }
-
-    private Member getMemberByNickname(String nickname){
-        return memberRepository.findByNickname(nickname)
-                .orElseThrow(() ->  new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
-    }
-
 
     public RefreshTokenResponse refreshToken(String refreshToken) {
         jwtUtils.validateToken(TokenType.REFRESH, refreshToken);
@@ -242,7 +230,7 @@ public class MemberService {
         List<PlaceBookmarkResponse> contents = travelPlaces.getContent()
                 .stream()
                 .map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.thumbnailS3ObjectKey());
                     return PlaceBookmarkResponse.of(place, thumbnailUrl);
                 })
                 .toList();
@@ -278,7 +266,7 @@ public class MemberService {
         member.deactivate();
 
         // 7. 로그아웃
-        redisMemberLogout(memberId, accessToken, member);
+        redisMemberLogout(memberId, accessToken);
 
         // 8. 채팅 삭제
         if(!authorScheduleIds.isEmpty()){
@@ -313,14 +301,14 @@ public class MemberService {
 
 
 
-    private void redisMemberLogout(Long memberId, String accessToken, Member member) {
+    private void redisMemberLogout(Long memberId, String accessToken) {
         redisService.deleteData(RedisKeyType.LOGIN, memberId);
 
         long remainingTtl = jwtUtils.getRemainingTtlSeconds(accessToken);
         if (remainingTtl > 0){
             redisService.save(
                     RedisKeyType.LOGOUT,
-                    member.getMemberId(),
+                    memberId,
                     accessToken,
                     remainingTtl
             );

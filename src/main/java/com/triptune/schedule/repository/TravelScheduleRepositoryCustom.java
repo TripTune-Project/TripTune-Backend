@@ -2,7 +2,6 @@ package com.triptune.schedule.repository;
 
 import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

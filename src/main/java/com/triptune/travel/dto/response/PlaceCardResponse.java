@@ -24,12 +24,12 @@ public class PlaceCardResponse {
         this.thumbnailUrl = thumbnailUrl;
     }
 
-    public static PlaceCardResponse of(PlaceCardQueryDto simpleQueryDto, String thumbnailUrl){
+    public static PlaceCardResponse of(PlaceCardQueryDto cardQueryDto, String thumbnailUrl){
         return PlaceCardResponse.builder()
-                .placeId(simpleQueryDto.getPlaceId())
-                .address(simpleQueryDto.getAddress())
-                .detailAddress(simpleQueryDto.getDetailAddress())
-                .placeName(simpleQueryDto.getPlaceName())
+                .placeId(cardQueryDto.placeId())
+                .address(cardQueryDto.address())
+                .detailAddress(cardQueryDto.detailAddress())
+                .placeName(cardQueryDto.placeName())
                 .thumbnailUrl(thumbnailUrl)
                 .build();
     }

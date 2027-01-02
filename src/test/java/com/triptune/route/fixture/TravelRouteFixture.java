@@ -43,20 +43,20 @@ public class TravelRouteFixture {
 
     public static RouteQueryDto createRouteQueryDto(TravelRoute route, String thumbnailS3ObjectKey) {
         TravelPlace place = route.getTravelPlace();
-
-        return RouteQueryDto.builder()
-                .routeOrder(route.getRouteOrder())
-                .placeId(place.getPlaceId())
-                .country(place.getCountry().getCountryName())
-                .city(place.getCity().getCityName())
-                .district(place.getDistrict().getDistrictName())
-                .address(place.getAddress())
-                .detailAddress(place.getDetailAddress())
-                .latitude(place.getLatitude())
-                .longitude(place.getLongitude())
-                .placeName(place.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .build();
+        return new RouteQueryDto(
+                route.getRouteId(),
+                route.getRouteOrder(),
+                place.getPlaceId(),
+                place.getCountry().getCountryName(),
+                place.getCity().getCityName(),
+                place.getDistrict().getDistrictName(),
+                place.getAddress(),
+                place.getDetailAddress(),
+                place.getLatitude(),
+                place.getLongitude(),
+                place.getPlaceName(),
+                thumbnailS3ObjectKey
+        );
     }
 
     public static RouteResponse createRouteResponse(int routeOrder, TravelPlace place, String thumbnailUrl) {

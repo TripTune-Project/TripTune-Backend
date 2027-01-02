@@ -13,7 +13,6 @@ import com.triptune.global.util.PageUtils;
 import com.triptune.member.entity.QMember;
 import com.triptune.schedule.dto.response.ScheduleOverviewResponse;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
-import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto2;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

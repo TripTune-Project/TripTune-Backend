@@ -598,16 +598,13 @@ public class MemberControllerTest {
     @DisplayName("로그아웃")
     void logout() throws Exception {
         // given
-        LogoutRequest request = MemberFixture.createLogoutRequest("닉네임12");
-
         given(jwtUtils.resolveToken(any(HttpServletRequest.class)))
                 .willReturn(ACCESS_TOKEN);
 
         // when
         mockMvc.perform(patch("/api/members/logout")
                         .header("Authorization", "Bearer " + ACCESS_TOKEN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -615,88 +612,9 @@ public class MemberControllerTest {
 
         // then
         verify(jwtUtils).resolveToken(any(HttpServletRequest.class));
-        verify(memberService).logout(any(LogoutRequest.class), eq(ACCESS_TOKEN));
         verify(cookieUtils).deleteAllCookies(any(HttpServletResponse.class));
     }
 
-
-    @ParameterizedTest
-    @DisplayName("로그아웃 시 닉네임 빈 값으로 400 반환")
-    @ValueSource(strings = {"", " "})
-    void logout_invalidNotBlankNickname(String input) throws Exception {
-        // given
-        LogoutRequest request = MemberFixture.createLogoutRequest(input);
-
-        // when, then
-        mockMvc.perform(patch("/api/members/logout")
-                        .header("Authorization", "Bearer " + ACCESS_TOKEN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("닉네임은 필수 입력 값입니다.")));
-
-    }
-
-    @Test
-    @DisplayName("로그아웃 시 닉네임 null 값이 들어와 400 반환")
-    void logout_invalidNullNickname() throws Exception {
-        // given
-        LogoutRequest request = MemberFixture.createLogoutRequest(null);
-
-        // when, then
-        mockMvc.perform(patch("/api/members/logout")
-                        .header("Authorization", "Bearer " + ACCESS_TOKEN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("닉네임은 필수 입력 값입니다.")));
-    }
-
-    @ParameterizedTest
-    @DisplayName("로그아웃 시 닉네임 입력값 검사로 400 반환")
-    @ValueSource(strings = {"n", "닉", "1", "1@", "닉네임임임임임임임임임임임임임임", "@@@@@@@@@@@@@@@", "12345", "행복1"})
-    void logout_invalidNickname(String input) throws Exception {
-        // given
-        LogoutRequest request = MemberFixture.createLogoutRequest(input);
-
-        // when, then
-        mockMvc.perform(patch("/api/members/logout")
-                        .header("Authorization", "Bearer " + ACCESS_TOKEN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("닉네임은 4자 이상 15자 이하이며, 한글 또는 영문자가 반드시 포함되어야 합니다."));
-    }
-
-
-    @Test
-    @DisplayName("로그아웃 시 회원 데이터 없어 404 반환")
-    void logout_memberNotFound() throws Exception {
-        // given
-        LogoutRequest request = MemberFixture.createLogoutRequest("notMember");
-
-        given(jwtUtils.resolveToken(any(HttpServletRequest.class)))
-                .willReturn(ACCESS_TOKEN);
-        willThrow(new DataNotFoundException(ErrorCode.MEMBER_NOT_FOUND))
-                .given(memberService)
-                .logout(any(LogoutRequest.class), eq(ACCESS_TOKEN));
-
-        // when, then
-        mockMvc.perform(patch("/api/members/logout")
-                        .header("Authorization", "Bearer " + ACCESS_TOKEN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(ErrorCode.MEMBER_NOT_FOUND.getMessage()));
-    }
 
     @Test
     @DisplayName("토큰 갱신")

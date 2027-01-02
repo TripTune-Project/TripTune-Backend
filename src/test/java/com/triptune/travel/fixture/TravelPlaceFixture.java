@@ -276,38 +276,35 @@ public class TravelPlaceFixture {
                 .build();
     }
 
-
-    public static PlaceDistanceQueryDto createPlaceDistanceQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
-        return PlaceDistanceQueryDto.builder()
-                .placeId(travelPlace.getPlaceId())
-                .country(travelPlace.getCountry().getCountryName())
-                .city(travelPlace.getCity().getCityName())
-                .district(travelPlace.getDistrict().getDistrictName())
-                .address(travelPlace.getAddress())
-                .detailAddress(travelPlace.getDetailAddress())
-                .latitude(travelPlace.getLatitude())
-                .longitude(travelPlace.getLongitude())
-                .placeName(travelPlace.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .distance(0.2345234234)
-                .build();
+    public static PlaceDistanceQueryDto createPlaceDistanceQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey) {
+        return new PlaceDistanceQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getCountry().getCountryName(),
+                travelPlace.getCity().getCityName(),
+                travelPlace.getDistrict().getDistrictName(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getLatitude(),
+                travelPlace.getLongitude(),
+                travelPlace.getPlaceName(),
+                thumbnailS3ObjectKey,
+                0.2345234234
+        );
     }
-
-
-    public static PlaceDistanceQueryDto createPlaceDistanceQueryDtoByJunggu(TravelPlace travelPlace, String thumbnailS3ObjectKey){
-        return PlaceDistanceQueryDto.builder()
-                .placeId(travelPlace.getPlaceId())
-                .country(travelPlace.getCountry().getCountryName())
-                .city(travelPlace.getCity().getCityName())
-                .district(travelPlace.getDistrict().getDistrictName())
-                .address(travelPlace.getAddress())
-                .detailAddress(travelPlace.getDetailAddress())
-                .latitude(travelPlace.getLatitude())
-                .longitude(travelPlace.getLongitude())
-                .placeName(travelPlace.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .distance(travelPlace.getDistanceFromJunggu())
-                .build();
+    public static PlaceDistanceQueryDto createPlaceDistanceQueryDtoByJunggu(TravelPlace travelPlace, String thumbnailS3ObjectKey) {
+        return new PlaceDistanceQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getCountry().getCountryName(),
+                travelPlace.getCity().getCityName(),
+                travelPlace.getDistrict().getDistrictName(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getLatitude(),
+                travelPlace.getLongitude(),
+                travelPlace.getPlaceName(),
+                thumbnailS3ObjectKey,
+                travelPlace.getDistanceFromJunggu()
+        );
     }
 
 
@@ -322,23 +319,20 @@ public class TravelPlaceFixture {
                 travelPlace.getDistanceFromJunggu());
     }
 
-
-
-    public static PlaceQueryDto createPlaceQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
-        return PlaceQueryDto.builder()
-                .placeId(travelPlace.getPlaceId())
-                .country(travelPlace.getCountry().getCountryName())
-                .city(travelPlace.getCity().getCityName())
-                .district(travelPlace.getDistrict().getDistrictName())
-                .address(travelPlace.getAddress())
-                .detailAddress(travelPlace.getDetailAddress())
-                .latitude(travelPlace.getLatitude())
-                .longitude(travelPlace.getLongitude())
-                .placeName(travelPlace.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .build();
+    public static PlaceQueryDto createPlaceQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey) {
+        return new PlaceQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getCountry().getCountryName(),
+                travelPlace.getCity().getCityName(),
+                travelPlace.getDistrict().getDistrictName(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getLatitude(),
+                travelPlace.getLongitude(),
+                travelPlace.getPlaceName(),
+                thumbnailS3ObjectKey
+        );
     }
-
 
     public static PlaceBasicQueryDto createPlaceBasicQueryDto(TravelPlace travelPlace){
         return new PlaceBasicQueryDto(
@@ -361,17 +355,15 @@ public class TravelPlaceFixture {
         );
     }
 
-
-    public static PlaceCardQueryDto createPlaceCardQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
-        return PlaceCardQueryDto.builder()
-                .placeId(travelPlace.getPlaceId())
-                .address(travelPlace.getAddress())
-                .detailAddress(travelPlace.getDetailAddress())
-                .placeName(travelPlace.getPlaceName())
-                .thumbnailS3ObjectKey(thumbnailS3ObjectKey)
-                .build();
+    public static PlaceCardQueryDto createPlaceCardQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey) {
+        return new PlaceCardQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getPlaceName(),
+                thumbnailS3ObjectKey
+        );
     }
-
 
     public static ThemePlaceRow createThemePlaceRow(TravelPlace travelPlace, String thumbnailS3ObjectKey){
         return new ThemePlaceRow() {

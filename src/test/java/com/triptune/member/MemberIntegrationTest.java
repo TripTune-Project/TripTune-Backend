@@ -290,13 +290,10 @@ public class MemberIntegrationTest {
         Member member = memberRepository.save(MemberFixture.createNativeTypeMember("member@email.com", profileImage));
         String accessToken = jwtUtils.createAccessToken(member.getMemberId());
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
         // when
         MvcResult result = mockMvc.perform(patch("/api/members/logout")
                         .header("Authorization", "Bearer " + accessToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -331,16 +328,13 @@ public class MemberIntegrationTest {
         Member member = memberRepository.save(MemberFixture.createNativeTypeMember("member@email.com", profileImage));
         String accessToken = jwtUtils.createAccessToken(member.getMemberId());
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
         when(redisService.getData(LOGOUT, String.valueOf(member.getMemberId())))
                 .thenReturn(accessToken);
 
         // when
         mockMvc.perform(patch("/api/members/logout")
                         .header("Authorization", "Bearer " + accessToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andDo(print())
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))

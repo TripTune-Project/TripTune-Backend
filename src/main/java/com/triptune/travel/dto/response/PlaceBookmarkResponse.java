@@ -32,13 +32,13 @@ public class PlaceBookmarkResponse {
 
     public static PlaceBookmarkResponse of(PlaceBookmarkQueryDto placeBookmark, String thumbnailUrl){
         return PlaceBookmarkResponse.builder()
-                .placeId(placeBookmark.getPlaceId())
-                .country(placeBookmark.getCountry())
-                .city(placeBookmark.getCity())
-                .district(placeBookmark.getDistrict())
-                .address(placeBookmark.getAddress())
-                .detailAddress(placeBookmark.getDetailAddress())
-                .placeName(placeBookmark.getPlaceName())
+                .placeId(placeBookmark.placeId())
+                .country(placeBookmark.country())
+                .city(placeBookmark.city())
+                .district(placeBookmark.district())
+                .address(placeBookmark.address())
+                .detailAddress(placeBookmark.detailAddress())
+                .placeName(placeBookmark.placeName())
                 .thumbnailUrl(thumbnailUrl)
                 .build();
     }

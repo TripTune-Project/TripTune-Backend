@@ -367,15 +367,11 @@ public class MemberServiceTest {
         // given
         Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
-        when(memberRepository.findByNickname(member.getNickname()))
-                .thenReturn(Optional.of(member));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
         // when
-        memberService.logout(request, ACCESS_TOKEN);
+        memberService.logout(member.getMemberId(), ACCESS_TOKEN);
 
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
@@ -389,15 +385,11 @@ public class MemberServiceTest {
         // given
         Member member = MemberFixture.createSocialTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
-        when(memberRepository.findByNickname(member.getNickname()))
-                .thenReturn(Optional.of(member));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
         // when
-        memberService.logout(request, ACCESS_TOKEN);
+        memberService.logout(member.getMemberId(), ACCESS_TOKEN);
 
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
@@ -410,15 +402,11 @@ public class MemberServiceTest {
         // given
         Member member = MemberFixture.createBothTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
-        when(memberRepository.findByNickname(member.getNickname()))
-                .thenReturn(Optional.of(member));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(10L);
 
         // when
-        memberService.logout(request, ACCESS_TOKEN);
+        memberService.logout(member.getMemberId(), ACCESS_TOKEN);
 
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
@@ -432,38 +420,15 @@ public class MemberServiceTest {
         // given
         Member member = MemberFixture.createNativeTypeMemberWithId(1L, "member@email.com", profileImage);
 
-        LogoutRequest request = MemberFixture.createLogoutRequest(member.getNickname());
-
-        when(memberRepository.findByNickname(member.getNickname()))
-                .thenReturn(Optional.of(member));
         when(jwtUtils.getRemainingTtlSeconds(ACCESS_TOKEN))
                 .thenReturn(-1L);
 
         // when
-        memberService.logout(request, ACCESS_TOKEN);
+        memberService.logout(member.getMemberId(), ACCESS_TOKEN);
 
         // then
         verify(redisService).deleteData(LOGIN, member.getMemberId());
         verify(redisService, never()).save(eq(LOGOUT), eq(member.getMemberId()), eq(ACCESS_TOKEN), anyLong());
-    }
-
-    @Test
-    @DisplayName("로그아웃 요청 시 회원 데이터 없어 예외 발생")
-    void logout_memberNotFound(){
-        // given
-        LogoutRequest request = MemberFixture.createLogoutRequest("notMember");
-
-        when(memberRepository.findByNickname(anyString()))
-                .thenReturn(Optional.empty());
-
-        // when
-        DataNotFoundException fail = assertThrows(DataNotFoundException.class,
-                () -> memberService.logout(request, ACCESS_TOKEN));
-
-
-        // then
-        assertThat(fail.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
-
     }
 
     @Test

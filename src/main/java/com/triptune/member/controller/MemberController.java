@@ -68,11 +68,11 @@ public class MemberController {
 
     @PatchMapping("/logout")
     @Operation(summary = "로그아웃", description = "로그아웃을 실행합니다.")
-    public ApiResponse<Void> logout(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    @Valid @RequestBody LogoutRequest logoutRequest){
+    public ApiResponse<Void> logout(@AuthenticationPrincipal(expression = "memberId") Long memberId,
+                                    HttpServletRequest request,
+                                    HttpServletResponse response){
         String accessToken = jwtUtils.resolveToken(request);
-        memberService.logout(logoutRequest, accessToken);
+        memberService.logout(memberId, accessToken);
         cookieUtils.deleteAllCookies(response);
         return ApiResponse.okResponse();
     }

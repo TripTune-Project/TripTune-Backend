@@ -40,17 +40,17 @@ public class RouteResponse {
 
     public static RouteResponse of(RouteQueryDto routeQueryDto, String thumbnailUrl){
         return RouteResponse.builder()
-                .routeId(routeQueryDto.getRouteId())
-                .routeOrder(routeQueryDto.getRouteOrder())
-                .placeId(routeQueryDto.getPlaceId())
-                .country(routeQueryDto.getCountry())
-                .city(routeQueryDto.getCity())
-                .district(routeQueryDto.getDistrict())
-                .address(routeQueryDto.getAddress())
-                .detailAddress(routeQueryDto.getDetailAddress())
-                .latitude(routeQueryDto.getLatitude())
-                .longitude(routeQueryDto.getLongitude())
-                .placeName(routeQueryDto.getPlaceName())
+                .routeId(routeQueryDto.routeId())
+                .routeOrder(routeQueryDto.routeOrder())
+                .placeId(routeQueryDto.placeId())
+                .country(routeQueryDto.country())
+                .city(routeQueryDto.city())
+                .district(routeQueryDto.district())
+                .address(routeQueryDto.address())
+                .detailAddress(routeQueryDto.detailAddress())
+                .latitude(routeQueryDto.latitude())
+                .longitude(routeQueryDto.longitude())
+                .placeName(routeQueryDto.placeName())
                 .thumbnailUrl(thumbnailUrl)
                 .build();
     }

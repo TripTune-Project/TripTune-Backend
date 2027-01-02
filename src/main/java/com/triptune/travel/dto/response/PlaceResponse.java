@@ -38,15 +38,15 @@ public class PlaceResponse {
 
     public static PlaceResponse of(PlaceQueryDto placeQueryDto, String thumbnailUrl){
         return PlaceResponse.builder()
-                .placeId(placeQueryDto.getPlaceId())
-                .country(placeQueryDto.getCountry())
-                .city(placeQueryDto.getCity())
-                .district(placeQueryDto.getDistrict())
-                .address(placeQueryDto.getAddress())
-                .detailAddress(placeQueryDto.getDetailAddress())
-                .latitude(placeQueryDto.getLatitude())
-                .longitude(placeQueryDto.getLongitude())
-                .placeName(placeQueryDto.getPlaceName())
+                .placeId(placeQueryDto.placeId())
+                .country(placeQueryDto.country())
+                .city(placeQueryDto.city())
+                .district(placeQueryDto.district())
+                .address(placeQueryDto.address())
+                .detailAddress(placeQueryDto.detailAddress())
+                .latitude(placeQueryDto.latitude())
+                .longitude(placeQueryDto.longitude())
+                .placeName(placeQueryDto.placeName())
                 .thumbnailUrl(thumbnailUrl)
                 .build();
     }
