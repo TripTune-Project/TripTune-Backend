@@ -5,10 +5,7 @@ import com.triptune.travel.dto.request.PlaceLocationRequest;
 import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.dto.response.*;
 import com.triptune.travel.entity.TravelPlace;
-import com.triptune.travel.repository.dto.PlaceDistanceQueryDto;
-import com.triptune.travel.repository.dto.PlaceQueryDto;
-import com.triptune.travel.repository.dto.PlaceSimpleQueryDto;
-import com.triptune.travel.repository.dto.ThemePlaceRow;
+import com.triptune.travel.repository.dto.*;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -297,7 +294,7 @@ public class TravelPlaceFixture {
     }
 
 
-    public static PlaceDistanceQueryDto createPlaceDistanceQueryDtoJunggu(TravelPlace travelPlace, String thumbnailS3ObjectKey){
+    public static PlaceDistanceQueryDto createPlaceDistanceQueryDtoByJunggu(TravelPlace travelPlace, String thumbnailS3ObjectKey){
         return PlaceDistanceQueryDto.builder()
                 .placeId(travelPlace.getPlaceId())
                 .country(travelPlace.getCountry().getCountryName())
@@ -312,6 +309,21 @@ public class TravelPlaceFixture {
                 .distance(travelPlace.getDistanceFromJunggu())
                 .build();
     }
+
+
+    public static PlaceBasicDistanceQueryDto createPlaceBasicDistanceQueryDto(TravelPlace travelPlace){
+        return new PlaceBasicDistanceQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getLatitude(),
+                travelPlace.getLongitude(),
+                travelPlace.getPlaceName(),
+                travelPlace.getDistanceFromJunggu());
+    }
+
+
+
     public static PlaceQueryDto createPlaceQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
         return PlaceQueryDto.builder()
                 .placeId(travelPlace.getPlaceId())
@@ -327,8 +339,31 @@ public class TravelPlaceFixture {
                 .build();
     }
 
-    public static PlaceSimpleQueryDto createPlaceSimpleQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
-        return PlaceSimpleQueryDto.builder()
+
+    public static PlaceBasicQueryDto createPlaceBasicQueryDto(TravelPlace travelPlace){
+        return new PlaceBasicQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getAddress(),
+                travelPlace.getDetailAddress(),
+                travelPlace.getLatitude(),
+                travelPlace.getLongitude(),
+                travelPlace.getPlaceName()
+        );
+    }
+
+    public static PlaceRegionQueryDto createPlaceRegionQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
+        return new PlaceRegionQueryDto(
+                travelPlace.getPlaceId(),
+                travelPlace.getCountry().getCountryName(),
+                travelPlace.getCity().getCityName(),
+                travelPlace.getDistrict().getDistrictName(),
+                thumbnailS3ObjectKey
+        );
+    }
+
+
+    public static PlaceCardQueryDto createPlaceCardQueryDto(TravelPlace travelPlace, String thumbnailS3ObjectKey){
+        return PlaceCardQueryDto.builder()
                 .placeId(travelPlace.getPlaceId())
                 .address(travelPlace.getAddress())
                 .detailAddress(travelPlace.getDetailAddress())
@@ -404,8 +439,8 @@ public class TravelPlaceFixture {
         return PlaceDetailResponse.of(place, images, bookmarkStatus);
     }
 
-    public static PlaceSimpleResponse createPlaceSimpleResponse(TravelPlace place, String thumbnailUrl) {
-        return PlaceSimpleResponse.builder()
+    public static PlaceCardResponse createPlaceSimpleResponse(TravelPlace place, String thumbnailUrl) {
+        return PlaceCardResponse.builder()
                 .placeId(place.getPlaceId())
                 .address(place.getAddress())
                 .detailAddress(place.getDetailAddress())

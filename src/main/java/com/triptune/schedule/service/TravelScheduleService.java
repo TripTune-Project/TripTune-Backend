@@ -25,7 +25,8 @@ import com.triptune.schedule.repository.TravelScheduleRepository;
 import com.triptune.schedule.repository.dto.ScheduleInfoQueryDto;
 import com.triptune.travel.dto.response.PlaceResponse;
 import com.triptune.travel.repository.TravelPlaceRepository;
-import com.triptune.travel.repository.dto.PlaceQueryDto;
+import com.triptune.travel.repository.dto.PlaceBasicQueryDto;
+import com.triptune.travel.repository.dto.PlaceRegionQueryDto;
 import com.triptune.route.repository.dto.ThumbnailQueryDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,6 +36,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -144,17 +146,51 @@ public class TravelScheduleService {
         TravelSchedule schedule = getSchedule(scheduleId);
 
         Pageable pageable = PageUtils.defaultPageable(page);
-        Page<PlaceQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
+        Page<PlaceBasicQueryDto> placePage = travelPlaceRepository.findAllByJungGuWithoutDistance(pageable);
+        Set<Long> placeIds = extractPlaceIds(placePage.getContent());
 
-        List<PlaceResponse> placeResponses = placePage.getContent().stream()
-                .map(place -> {
-                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(place.getThumbnailS3ObjectKey());
-                    return PlaceResponse.of(place, thumbnailUrl);
-                }).toList();
+        Map<Long, PlaceRegionQueryDto> placeRegionMap = findPlaceRegionMap(placeIds);
 
-        Page<PlaceResponse> responsePage = PageUtils.createPage(placeResponses, placePage.getPageable(), placePage.getTotalElements());
+        Page<PlaceResponse> responsePage = toPlaceResponse(placePage, placeRegionMap);
         return ScheduleDetailResponse.from(schedule, PageResponse.of(responsePage));
     }
+
+
+    private Set<Long> extractPlaceIds(List<PlaceBasicQueryDto> placeBasicQueryDtos) {
+        return placeBasicQueryDtos.stream()
+                .map(PlaceBasicQueryDto::placeId)
+                .collect(Collectors.toSet());
+    }
+
+
+    private Map<Long, PlaceRegionQueryDto> findPlaceRegionMap(Set<Long> placeIds) {
+        if (placeIds.isEmpty()){
+            return Collections.emptyMap();
+        }
+
+        List<PlaceRegionQueryDto> placeDetails = travelPlaceRepository.findAllByIdsWithLocationAndThumbnail(placeIds);
+
+        return placeDetails.stream()
+                .collect(Collectors.toMap(PlaceRegionQueryDto::placeId, Function.identity()));
+    }
+
+
+    private Page<PlaceResponse> toPlaceResponse(Page<PlaceBasicQueryDto> placePage, Map<Long, PlaceRegionQueryDto> placeRegionMap) {
+        List<PlaceResponse> placeResponses = placePage.getContent().stream()
+                .map(place -> {
+                    PlaceRegionQueryDto placeRegion = placeRegionMap.get(place.placeId());
+
+                    String thumbnailUrl = s3ObjectManager.generateS3ObjectUrl(placeRegion.thumbnailS3ObjectKey());
+                    return PlaceResponse.of(place, placeRegion, thumbnailUrl);
+                }).toList();
+
+        return PageUtils.createPage(
+                placeResponses,
+                placePage.getPageable(),
+                placePage.getTotalElements()
+        );
+    }
+
 
 
     @Transactional

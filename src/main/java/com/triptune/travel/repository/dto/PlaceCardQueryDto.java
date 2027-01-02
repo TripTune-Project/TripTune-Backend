@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @NoArgsConstructor
-public class PlaceSimpleQueryDto {
+public class PlaceCardQueryDto {
     private Long placeId;
     private String address;
     private String detailAddress;
@@ -14,7 +14,7 @@ public class PlaceSimpleQueryDto {
     private String thumbnailS3ObjectKey;
 
     @Builder
-    public PlaceSimpleQueryDto(Long placeId, String address, String detailAddress, String placeName, String thumbnailS3ObjectKey) {
+    public PlaceCardQueryDto(Long placeId, String address, String detailAddress, String placeName, String thumbnailS3ObjectKey) {
         this.placeId = placeId;
         this.address = address;
         this.detailAddress = detailAddress;

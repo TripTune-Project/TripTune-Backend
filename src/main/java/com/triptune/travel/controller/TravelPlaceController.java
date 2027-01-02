@@ -7,7 +7,7 @@ import com.triptune.travel.dto.request.PlaceLocationRequest;
 import com.triptune.travel.dto.request.PlaceSearchRequest;
 import com.triptune.travel.dto.response.PlaceDetailResponse;
 import com.triptune.travel.dto.response.PlaceDistanceResponse;
-import com.triptune.travel.dto.response.PlaceSimpleResponse;
+import com.triptune.travel.dto.response.PlaceCardResponse;
 import com.triptune.travel.enums.CityType;
 import com.triptune.travel.enums.ThemeType;
 import com.triptune.travel.service.TravelPlaceService;
@@ -68,17 +68,17 @@ public class TravelPlaceController {
 
     @GetMapping("/popular")
     @Operation(summary = "지역별 인기 여행지 조회", description = "지역에 따른 인기 여행지 목록을 조회한다.")
-    public ApiResponse<List<PlaceSimpleResponse>> getPopularTravelPlacesByCity(@RequestParam("city") String city){
+    public ApiResponse<List<PlaceCardResponse>> getPopularTravelPlacesByCity(@RequestParam("city") String city){
         CityType cityType = CityType.from(city);
-        List<PlaceSimpleResponse> response = travelPlaceService.getPopularTravelPlacesByCity(cityType);
+        List<PlaceCardResponse> response = travelPlaceService.getPopularTravelPlacesByCity(cityType);
         return ApiResponse.dataResponse(response);
     }
 
     @GetMapping("/recommend")
     @Operation(summary = "테마별 추천 여행지 조회", description = "여행 테마에 따른 여행지 목록을 조회한다.")
-    public ApiResponse<List<PlaceSimpleResponse>> getRecommendTravelPlacesByTheme(@RequestParam("theme") String theme){
+    public ApiResponse<List<PlaceCardResponse>> getRecommendTravelPlacesByTheme(@RequestParam("theme") String theme){
         ThemeType themeType = ThemeType.from(theme);
-        List<PlaceSimpleResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(themeType);
+        List<PlaceCardResponse> response = travelPlaceService.getRecommendTravelPlacesByTheme(themeType);
         return ApiResponse.dataResponse(response);
     }
 
